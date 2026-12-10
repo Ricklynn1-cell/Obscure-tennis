@@ -149,24 +149,20 @@ function mapEspnEvent(event,feed){
 }
 async function refreshFreeFeed(){
   if(feedBusy)return;
-  feedBusy=true;feedState='Loading live and upcoming fixtures…';feedErrors=[];updateFeedBanner();
-  const results=await Promise.allSettled(ESPN_FEEDS.map(async feed=>{
-    const response=await fetch(feed.url,{headers:{'Accept':'application/json'},cache:'no-store'});
-    if(!response.ok)throw new Error(feed.league+' HTTP '+response.status);
+  feedBusy=true;feedState='Loading cached public fixtures…';feedErrors=[];updateFeedBanner();
+  try{
+    const response=await fetch('scores.json?refresh='+Date.now(),{cache:'no-store'});
+    if(!response.ok)throw new Error('Fixture service is preparing its first update (HTTP '+response.status+').');
     const payload=await response.json();
-    if(!Array.isArray(payload.events))throw new Error(feed.league+' returned an unexpected response');
-    return payload.events.map(event=>mapEspnEvent(event,feed)).filter(event=>event.status.startsWith('LIVE')||event.status.startsWith('UPCOMING'));
-  }));
-  const combined=[];
-  results.forEach((result,i)=>{
-    if(result.status==='fulfilled')combined.push(...result.value);
-    else feedErrors.push(ESPN_FEEDS[i].league+': '+(result.reason?.message||'feed unavailable'));
-  });
-  // Preserve user-created events and ITF matches; replace only automatic scoreboard rows.
-  state.events=(state.events||[]).filter(e=>String(e.id).startsWith('m')||String(e.id).startsWith('itf_')).concat(combined);
-  localStorage.setItem('houseState',JSON.stringify(state));
-  lastFeedAt=new Date().toISOString();
-  feedState=feedErrors.length?('Loaded '+combined.length+' events; some feeds unavailable: '+feedErrors.join(' · ')):('Connected · '+combined.length+' live/upcoming fixtures loaded');
+    const fresh=Array.isArray(payload.events)?payload.events:[];
+    state.events=(state.events||[]).filter(e=>String(e.id).startsWith('m')).concat(fresh);
+    localStorage.setItem('houseState',JSON.stringify(state));
+    lastFeedAt=payload.updatedAt||new Date().toISOString();
+    feedErrors=payload.errors||[];
+    feedState='Loaded '+fresh.length+' live/upcoming fixtures from the scheduled feed. Prices shown are virtual practice odds.';
+  }catch(err){
+    feedState='Fixture service not ready: '+(err&&err.message?err.message:String(err));
+  }
   feedBusy=false;updateFeedBanner();render();
 }
 document.addEventListener('click',e=>{if(e.target&&['refreshFeed','refreshFeedTop'].includes(e.target.id))refreshFreeFeed()});
@@ -261,7 +257,7 @@ document.addEventListener('click',async e=>{
 
 render();
 updateFeedBanner();
-// Fetch current public fixtures on first open; manual refresh remains available.
+// Load the same-origin fixture file; this avoids browser cross-origin feed failures.
 setTimeout(()=>refreshFreeFeed(),900);
 // Keep the board fresh automatically while the page remains open.
 setInterval(()=>{if(!document.hidden)refreshFreeFeed()},90000);
