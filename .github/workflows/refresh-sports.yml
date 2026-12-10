@@ -1,5 +1,8 @@
 name: Refresh sports fixtures
 on:
+  push:
+    paths:
+      - '.github/workflows/refresh-sports.yml'
   workflow_dispatch:
   schedule:
     - cron: "*/15 * * * *"
