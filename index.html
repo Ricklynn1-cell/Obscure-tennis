@@ -115,10 +115,17 @@ const ESPN_FEEDS=[
   {sport:'soccer',league:'Champions League',url:'https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?limit=100'},
   {sport:'american',league:'NFL',url:'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?limit=100'}
 ];
-function practiceMarkets(sport,home,away){
-  // Fixed virtual prices for play only; never presented as live bookmaker odds.
-  if(sport==='soccer')return [[home,2.45],['Draw',3.15],[away,2.85]];
-  return [[home,1.90],[away,1.90]];
+function practiceMarkets(sport,home,away,seedText=''){
+  // Deterministic match-specific virtual prices, not bookmaker quotes.
+  let h=2166136261;
+  for(const ch of (seedText+home+away))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+  if(sport==='soccer'){
+    const drawP=.22+(h%900)/10000, homeShare=.46+((h>>>8)%2200)/10000;
+    const hp=(1-drawP)*homeShare, ap=(1-drawP)*(1-homeShare), margin=1.07;
+    return [[home,Number((1/(hp*margin)).toFixed(2))],['Draw',Number((1/(drawP*margin)).toFixed(2))],[away,Number((1/(ap*margin)).toFixed(2))]];
+  }
+  const favP=.53+(h%1900)/10000, margin=1.06;
+  return [[home,Number((1/(favP*margin)).toFixed(2))],[away,Number((1/((1-favP)*margin)).toFixed(2))]];
 }
 function mapEspnEvent(event,feed){
   const comp=(event.competitions||[])[0]||{};
@@ -136,7 +143,7 @@ function mapEspnEvent(event,feed){
   const score=scoreParts.some(v=>v!==undefined&&v!==null&&v!=='')?scoreParts.map(v=>v??'0').join('–'):'';
   const when=event.date?new Date(event.date).toLocaleString():'Time TBA';
   const detail=type.shortDetail||type.detail||type.name||'';
-  const markets=practiceMarkets(feed.sport,homeName,awayName);
+  const markets=practiceMarkets(feed.sport,homeName,awayName,event.id||'');
   return {
     id:'espn_'+feed.league.replace(/[^a-z0-9]/gi,'_')+'_'+event.id,
     sport:feed.sport,league:feed.league,
@@ -190,7 +197,7 @@ function itfMarkup(){
     const markets=linked?.markets||[];
     const oddsUI=markets.length?`<div class="market">${markets.map((o,i)=>`<button class="odd" data-pick="${eventId}|${i}"><small>${esc(o[0])}</small><strong>${Number(o[1]).toFixed(2)}</strong></button>`).join('')}</div>`:
       `<div class="muted" style="margin:8px 0">No free bookmaker odds for this ITF match. Set virtual prices:</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="muted">${esc(p1)}<input class="stake" type="number" min="1.01" step=".01" id="itfA_${m.id}" value="1.90"></label><label class="muted">${esc(p2)}<input class="stake" type="number" min="1.01" step=".01" id="itfB_${m.id}" value="1.90"></label></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="muted">${esc(p1)}<input class="stake" type="number" min="1.01" step=".01" id="itfA_${m.id}" value="${practiceMarkets("tennis",p1,p2,String(m.id))[0][1].toFixed(2)}"></label><label class="muted">${esc(p2)}<input class="stake" type="number" min="1.01" step=".01" id="itfB_${m.id}" value="${practiceMarkets("tennis",p1,p2,String(m.id))[1][1].toFixed(2)}"></label></div>
       <button class="smallbtn" data-house="${m.id}" style="margin-top:5px">ADD VIRTUAL PRICES</button>`;
     return `<div class="card match"><div class="matchtop"><div><div class="league">${esc(m.tournament||'ITF World Tennis Tour')} · ${tier} · ${esc(m.round_label||m.round||'')}</div><div class="teams">${esc(p1)} <span style="color:#65717e;font-weight:400">vs</span> ${esc(p2)}</div><div class="muted">${esc(m.gender||'')} · ${esc(m.draw||'draw unknown')} ${m.is_qualifying===true?'· QUALIFYING':''} ${m.surface?'· '+esc(m.surface):''}</div></div><div style="text-align:right"><div class="${live?'live':'muted'}">${live?'LIVE':'UPCOMING'}</div><div class="muted">${esc(date)}</div></div></div><div class="muted" style="margin:0 0 10px">Score: ${esc(score)}</div>${oddsUI}</div>`;
   }).join('');
