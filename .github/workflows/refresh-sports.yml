@@ -1,0 +1,65 @@
+name: Refresh sports fixtures
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch public scoreboards and create virtual markets
+        run: |
+          python - <<'PY'
+          import json, urllib.request, datetime, re
+          feeds = [
+            ("tennis","ATP","https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard?limit=100"),
+            ("tennis","WTA","https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard?limit=100"),
+            ("hockey","NHL","https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?limit=100"),
+            ("soccer","Premier League","https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?limit=100"),
+            ("soccer","La Liga","https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard?limit=100"),
+            ("soccer","Serie A","https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/scoreboard?limit=100"),
+            ("soccer","Champions League","https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?limit=100"),
+            ("american","NFL","https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?limit=100"),
+          ]
+          events, errors = [], []
+          for sport, league, url in feeds:
+            try:
+              req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0","Accept":"application/json"})
+              with urllib.request.urlopen(req,timeout=25) as response: data=json.load(response)
+              for ev in data.get("events",[]):
+                comp=(ev.get("competitions") or [{}])[0]
+                teams=comp.get("competitors") or []
+                home=next((x for x in teams if x.get("homeAway")=="home"), teams[0] if teams else {})
+                away=next((x for x in teams if x.get("homeAway")=="away"), teams[1] if len(teams)>1 else {})
+                a=(home.get("team") or {}).get("displayName") or home.get("displayName") or "Home"
+                b=(away.get("team") or {}).get("displayName") or away.get("displayName") or "Away"
+                status=(comp.get("status") or ev.get("status") or {}).get("type") or {}
+                state=status.get("state","pre")
+                if state=="post": continue
+                live=state=="in"
+                scores=[home.get("score"),away.get("score")]
+                score="–".join(str(x or "0") for x in scores) if any(x is not None for x in scores) else ""
+                if sport=="soccer": markets=[[a,2.45],["Draw",3.15],[b,2.85]]
+                else: markets=[[a,1.90],[b,1.90]]
+                events.append({
+                  "id":"espn_"+re.sub(r"[^a-z0-9]","_",league.lower())+"_"+str(ev.get("id")),
+                  "sport":sport,"league":league,
+                  "status":"LIVE · ESPN" if live else "UPCOMING · ESPN",
+                  "time":(status.get("shortDetail") or status.get("detail") or "In progress") if live else ev.get("date","Time TBA"),
+                  "a":a,"b":b,"score":score,"markets":markets,
+                  "source":"ESPN public scoreboard","priceType":"SIMULATED PRACTICE PRICES"
+                })
+            except Exception as e: errors.append(league+": "+str(e))
+          payload={"updatedAt":datetime.datetime.now(datetime.timezone.utc).isoformat(),"events":events,"errors":errors}
+          with open("scores.json","w") as f: json.dump(payload,f,separators=(",",":"))
+          print("Wrote",len(events),"fixtures; errors:",errors)
+          PY
+      - name: Commit refreshed fixtures
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scores.json
+          git diff --cached --quiet || (git commit -m "Refresh live sports fixtures" && git push)
