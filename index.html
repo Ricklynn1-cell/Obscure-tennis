@@ -63,6 +63,19 @@ let state=JSON.parse(localStorage.getItem('houseState')||'null')||{balance:10000
 // Remove the previous release's fictional sample fixtures. User-created manual events are retained.
 state.events=(state.events||[]).filter(e=>String(e.id).startsWith('m')||String(e.id).startsWith('itf_'));
 let feedState='Not checked yet', lastFeedAt=null, feedErrors=[], feedBusy=false;
+function updateFeedBanner(){
+  const el=document.getElementById('feedBanner');
+  if(!el)return;
+  const stamp=lastFeedAt?' · Last checked '+new Date(lastFeedAt).toLocaleTimeString():'';
+  el.textContent=feedState+stamp;
+  if(feedErrors.length){
+    el.textContent=feedState+stamp;
+    el.title=feedErrors.join(' | ');
+  }else{
+    el.removeAttribute('title');
+  }
+}
+
 let activeSport='all',view='sports';
 const fmt=n=>'H$'+Math.round(n).toLocaleString('en-US');
 function save(){localStorage.setItem('houseState',JSON.stringify(state));render()}
@@ -249,6 +262,8 @@ document.addEventListener('click',async e=>{
 render();
 updateFeedBanner();
 // Fetch current public fixtures on first open; manual refresh remains available.
-setTimeout(()=>refreshFreeFeed(),900);\n// Keep the board fresh automatically while the page remains open.\nsetInterval(()=>{if(!document.hidden)refreshFreeFeed()},90000);
+setTimeout(()=>refreshFreeFeed(),900);
+// Keep the board fresh automatically while the page remains open.
+setInterval(()=>{if(!document.hidden)refreshFreeFeed()},90000);
 </script>
 </body></html>
