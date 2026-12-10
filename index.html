@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OBSCURE BETS THAT PAY — Private Sportsbook</title>
+<style>
+:root{--bg:#0b0d10;--panel:#14181e;--panel2:#1a2028;--line:#28313c;--muted:#8995a3;--text:#edf1f5;--gold:#d9b66d;--green:#45c486;--red:#ed7272}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:0}
+.top{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#101318;position:sticky;top:0;z-index:5}
+.brand{font-weight:900;letter-spacing:.19em;font-size:19px}.brand span{color:var(--gold)}.sub{font-size:9px;letter-spacing:.18em;color:var(--muted);margin-top:2px}
+.topright{display:flex;gap:12px;align-items:center}.wallet{background:#20262e;border:1px solid var(--line);padding:9px 13px;border-radius:8px;color:var(--gold);font-weight:800}
+.layout{max-width:1440px;margin:auto;padding:22px;display:grid;grid-template-columns:210px minmax(0,1fr) 310px;gap:18px}
+.side,.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:11px}
+.side{padding:13px;height:max-content;position:sticky;top:86px}.nav{display:flex;flex-direction:column;gap:5px}.nav button{background:transparent;color:#aab4c0;text-align:left;padding:11px;border-radius:7px}.nav button.active,.nav button:hover{background:#242b34;color:var(--text)}.nav .cap{font-size:10px;color:#647180;letter-spacing:.15em;padding:17px 10px 5px}
+main{min-width:0}.hero{display:flex;justify-content:space-between;align-items:end;margin:2px 0 17px}.eyebrow{color:var(--gold);font-size:10px;letter-spacing:.17em;font-weight:800}.hero h1{font-size:25px;margin:4px 0 0}.date{color:var(--muted);font-size:12px}
+.notice{background:#211d14;border:1px solid #51452a;color:#d9c28e;padding:11px 13px;border-radius:8px;margin-bottom:16px;font-size:12px}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.tab{background:#171c22;color:#aeb8c4;border:1px solid var(--line);padding:8px 13px;border-radius:7px}.tab.active{background:#3b3322;border-color:#8e7544;color:#f0d99f}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:17px 0 9px}.sectionhead h2{font-size:14px;margin:0}.muted{color:var(--muted);font-size:11px}
+.match{padding:14px;margin-bottom:9px}.matchtop{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px}.league{color:var(--muted);font-size:10px;letter-spacing:.08em}.live{color:#ff7777;font-size:10px;font-weight:800}.teams{font-size:14px;font-weight:700;margin-top:5px}.score{color:var(--gold);margin-left:7px}.market{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.odd{background:#202731;color:#e7edf3;border:1px solid #303b48;border-radius:7px;padding:9px 7px;text-align:center;min-width:0}.odd:hover{border-color:var(--gold)}.odd small{display:block;color:#9ba7b4;font-size:10px;margin-bottom:4px}.odd strong{font-size:13px}.odd.selected{background:#403721;border-color:var(--gold);color:#ffe5a6}
+.right{position:sticky;top:86px;height:max-content}.panel{padding:14px;margin-bottom:12px}.panel h3{margin:0 0 12px;font-size:14px}.slipempty{padding:25px 8px;text-align:center;color:var(--muted);font-size:12px}.pick{border-top:1px solid var(--line);padding:11px 0}.pick:first-child{border-top:0}.picktitle{font-weight:700;font-size:12px}.pickmeta{color:var(--muted);font-size:10px;margin:3px 0 7px}.remove{float:right;background:transparent;color:#9aa5b1}.stake{width:100%;padding:10px;background:#0e1217;border:1px solid var(--line);border-radius:7px;color:white;margin:7px 0}.calc{display:flex;justify-content:space-between;font-size:12px;margin:7px 0;color:#aeb8c4}.calc b{color:var(--text)}.primary{width:100%;padding:12px;border-radius:7px;background:var(--gold);color:#17130b;font-weight:900;margin-top:10px}.primary:disabled{opacity:.4;cursor:not-allowed}.smallbtn{background:#252d37;color:#dbe2e9;padding:8px 10px;border-radius:6px;font-size:11px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:15px}.metric{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px}.metric small{color:var(--muted);display:block;font-size:10px}.metric b{display:block;font-size:18px;margin-top:4px}.positive{color:var(--green)!important}.negative{color:var(--red)!important}
+.hidden{display:none!important}.historyrow{padding:12px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:12px}.historyrow:first-child{border-top:0}.pill{font-size:9px;border-radius:20px;padding:3px 7px;background:#29313a;color:#b9c4cf}.pill.open{color:#e6ca87;background:#3a3221}.pill.won{color:#69d7a1;background:#193629}.pill.lost{color:#f28b8b;background:#3b2224}
+input[type=number]{appearance:textfield}.empty{padding:28px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:9px}
+@media(max-width:1050px){.layout{grid-template-columns:175px minmax(0,1fr)}.right{grid-column:2;position:static;display:grid;grid-template-columns:1fr 1fr;gap:12px}.right .panel{margin:0}}
+@media(max-width:700px){.top{padding:0 13px}.layout{display:flex;flex-direction:column;padding:12px;gap:12px}.side{position:static;padding:7px;overflow:auto}.nav{flex-direction:row;min-width:max-content}.nav .cap{display:none}.nav button{padding:9px}.right{display:block}.right .panel{margin-bottom:10px}.metrics{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:21px}.date{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><div><div class="brand">OBSCURE <span>BETS THAT PAY</span></div><div class="sub">PRIVATE SPORTSBOOK SIMULATOR</div></div><div class="topright"><span class="muted">VIRTUAL WALLET</span><div class="wallet" id="topBalance">H$100,000</div></div></header>
+<div class="layout">
+<aside class="side"><nav class="nav">
+<button class="active" data-view="sports">⌂ &nbsp; Sportsbook</button><button data-view="live">◉ &nbsp; Live now</button><div class="cap">MY ACCOUNT</div><button data-view="open">▣ &nbsp; Open bets</button><button data-view="history">◷ &nbsp; Bet history</button><button data-view="stats">▥ &nbsp; Statistics</button><div class="cap">SETTINGS</div><button data-view="manage">⚙ &nbsp; Manage events</button><button data-view="itf">🎾 &nbsp; ITF Tennis</button><button data-view="liveconfig">⌁ &nbsp; Live data setup</button>
+</nav></aside>
+<main>
+<div class="hero"><div><div class="eyebrow">THE PRIVATE BOOK</div><h1 id="pageTitle">Sportsbook</h1></div><div class="date" id="today"></div></div>
+<div class="notice"><b>VIRTUAL SPORTSBOOK</b> — Sample fixtures are demonstrations, not confirmed live events. Live-feed connections are experimental and may be unavailable. ITF odds are manually entered virtual prices. No real-money betting.</div>
+<section id="sportsView">
+<div class="metrics">
+<div class="metric"><small>AVAILABLE BALANCE</small><b id="balance">H$100,000</b></div><div class="metric"><small>OPEN STAKES</small><b id="openStake">H$0</b></div><div class="metric"><small>NET P/L</small><b id="profit">H$0</b></div><div class="metric"><small>SETTLED BETS</small><b id="settledCount">0</b></div>
+</div>
+<div class="tabs" id="sportTabs"><button class="tab active" data-sport="all">All sports</button><button class="tab" data-sport="tennis">Tennis</button><button class="tab" data-sport="hockey">Hockey</button><button class="tab" data-sport="soccer">Soccer</button><button class="tab" data-sport="american">NFL</button></div>
+<div class="sectionhead"><h2 id="matchesHeading">Featured markets</h2><span class="muted">Demo fixtures · decimal odds</span></div><div id="matches"></div>
+</section>
+<section id="otherView" class="hidden"></section>
+</main>
+<aside class="right">
+<div class="panel"><h3>Bet slip <span class="pill" id="slipCount">0</span></h3><div id="slipItems"><div class="slipempty">Select odds to add a pick.</div></div><div id="slipControls" class="hidden"><label class="muted">Stake (H$)</label><input class="stake" id="stake" type="number" min="1" step="1" value="1000"><div class="calc"><span>Combined odds</span><b id="combined">—</b></div><div class="calc"><span>Potential return</span><b id="potential">—</b></div><div class="calc"><span>Potential profit</span><b id="potentialProfit">—</b></div><button class="primary" id="placeBet">PLACE VIRTUAL BET</button></div></div>
+<div class="panel"><h3>House rules</h3><div class="muted">• Starting bankroll: H$100,000<br>• Decimal odds<br>• Singles and accumulators<br>• Stakes are reserved on placement<br>• Settlements update your balance<br>• No real-money deposits or withdrawals</div></div>
+</aside>
+</div>
+<script>
+const seed=[
+{id:'t1',sport:'tennis',league:'ATP · EXHIBITION',status:'UPCOMING · DEMO',time:'Today · 19:30',a:'Player A',b:'Player B',markets:[['Player A',1.72],['Player B',2.12]],type:'two'},
+{id:'t2',sport:'tennis',league:'WTA · EXHIBITION',status:'LIVE · DEMO',time:'Set 2 · 3–2',a:'Player C',b:'Player D',score:'1–0 sets',markets:[['Player C',1.48],['Player D',2.65]],type:'two'},
+{id:'h1',sport:'hockey',league:'NHL · SAMPLE EVENT',status:'LIVE · DEMO',time:'2nd period · 08:42',a:'North City',b:'Lake Wolves',score:'2–1',markets:[['North City',1.66],['Draw',4.20],['Lake Wolves',3.75]],type:'three'},
+{id:'h2',sport:'hockey',league:'NHL · SAMPLE EVENT',status:'UPCOMING · DEMO',time:'Today · 22:00',a:'Metro Bears',b:'Harbour Kings',markets:[['Metro Bears',1.91],['Harbour Kings',1.91]],type:'two'},
+{id:'s1',sport:'soccer',league:'PREMIER LEAGUE · SAMPLE',status:'LIVE · DEMO',time:'2nd half · 63′',a:'London FC',b:'Manchester Rovers',score:'1–1',markets:[['London FC',2.45],['Draw',2.20],['Manchester Rovers',3.10]],type:'three'},
+{id:'s2',sport:'soccer',league:'CHAMPIONS LEAGUE · SAMPLE',status:'UPCOMING · DEMO',time:'Today · 20:00',a:'Royal Madrid',b:'Milan Red',markets:[['Royal Madrid',1.85],['Draw',3.55],['Milan Red',4.10]],type:'three'},
+{id:'n1',sport:'american',league:'NFL · SAMPLE EVENT',status:'UPCOMING · DEMO',time:'Sunday · 16:25',a:'Bay City',b:'Capital Hawks',markets:[['Bay City',1.80],['Capital Hawks',2.05]],type:'two'}
+];
+let state=JSON.parse(localStorage.getItem('houseState')||'null')||{balance:100000,initial:100000,bets:[],slip:[],events:seed};
+// Remove the previous release's fictional sample fixtures. User-created manual events are retained.
+state.events=(state.events||[]).filter(e=>String(e.id).startsWith('m'));
+let feedState='Connecting to free public data…', lastFeedAt=null, feedErrors=[];
+let activeSport='all',view='sports';
+const fmt=n=>'H$'+Math.round(n).toLocaleString('en-US');
+function save(){localStorage.setItem('houseState',JSON.stringify(state));render()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){document.getElementById('balance').textContent=fmt(state.balance);document.getElementById('topBalance').textContent=fmt(state.balance);let open=state.bets.filter(x=>x.status==='Open');document.getElementById('openStake').textContent=fmt(open.reduce((a,b)=>a+b.stake,0));let settled=state.bets.filter(x=>x.status!=='Open');document.getElementById('settledCount').textContent=settled.length;document.getElementById('profit').textContent=fmt(settled.reduce((a,b)=>a+(b.pnl||0),0));document.getElementById('profit').className=settled.reduce((a,b)=>a+(b.pnl||0),0)>=0?'positive':'';document.getElementById('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric',year:'numeric'});renderSlip();if(view==='sports'||view==='live')renderMatches();else renderOther()}
+function renderMatches(){let list=state.events.filter(e=>(activeSport==='all'||e.sport===activeSport)&&(view!=='live'||e.status.startsWith('LIVE')));document.getElementById('matchesHeading').textContent=view==='live'?'Live events':'Featured markets';document.getElementById('matches').innerHTML=list.length?list.map(e=>`<div class="card match"><div class="matchtop"><div><div class="league">${esc(e.league)} · ${e.sport.toUpperCase()}</div><div class="teams">${esc(e.a)} <span style="color:#65717e;font-weight:400">vs</span> ${esc(e.b)} ${e.score?`<span class="score">${esc(e.score)}</span>`:''}</div></div><div style="text-align:right"><div class="${e.status.startsWith('LIVE')?'live':'muted'}">${esc(e.status)}</div><div class="muted">${esc(e.time)}</div></div></div><div class="market">${e.markets&&e.markets.length?e.markets.map((m,i)=>{let key=e.id+'|'+i,selected=state.slip.some(p=>p.key===key);return `<button class="odd ${selected?'selected':''}" data-pick="${esc(key)}"><small>${esc(m[0])}</small><strong>${Number(m[1]).toFixed(2)}</strong></button>`}).join(''):'<div class="muted" style="grid-column:1/-1;padding:8px 2px">No odds published by the free feed for this event.</div>'}</div></div>`).join(''):'<div class="empty">No events in this filter. Add an event in Manage events.</div>'}
+function renderSlip(){let box=document.getElementById('slipItems'),ctrl=document.getElementById('slipControls');document.getElementById('slipCount').textContent=state.slip.length;if(!state.slip.length){box.innerHTML='<div class="slipempty">Select odds to add a pick.</div>';ctrl.classList.add('hidden');return}ctrl.classList.remove('hidden');box.innerHTML=state.slip.map(p=>`<div class="pick"><button class="remove" data-remove="${esc(p.key)}">×</button><div class="picktitle">${esc(p.selection)}</div><div class="pickmeta">${esc(p.a)} vs ${esc(p.b)} · ${esc(p.sport.toUpperCase())}</div><b style="color:var(--gold)">${p.odds.toFixed(2)}</b></div>`).join('');let combined=state.slip.reduce((a,p)=>a*p.odds,1),stake=Math.max(0,Number(document.getElementById('stake').value)||0);document.getElementById('combined').textContent=combined.toFixed(2);document.getElementById('potential').textContent=fmt(stake*combined);document.getElementById('potentialProfit').textContent=fmt(stake*(combined-1));document.getElementById('placeBet').disabled=stake<=0||stake>state.balance}
+function renderOther(){let el=document.getElementById('otherView'),open=state.bets.filter(b=>b.status==='Open'),settled=state.bets.filter(b=>b.status!=='Open');if(view==='open'||view==='history'){let arr=view==='open'?open:state.bets.slice().reverse();el.innerHTML=`<div class="sectionhead"><h2>${view==='open'?'Open bets':'Bet history'}</h2><span class="muted">${arr.length} records</span></div>${arr.length?arr.map(b=>`<div class="card" style="padding:13px;margin-bottom:9px"><div class="historyrow" style="border:0;padding:0"><b>${b.picks.map(p=>esc(p.selection)).join(' + ')}</b><span class="pill ${b.status.toLowerCase()}">${b.status}</span></div><div class="muted" style="margin:8px 0">Stake ${fmt(b.stake)} · Odds ${b.odds.toFixed(2)} · Potential return ${fmt(b.return)}</div>${b.status==='Open'?`<button class="smallbtn" data-settle="${b.id}">Settle bet…</button>`:`<div class="${b.pnl>=0?'positive':'negative'}" style="font-weight:800">${b.pnl>=0?'+':''}${fmt(b.pnl)} net</div>`}</div>`).join(''):'<div class="empty">Nothing here yet.</div>'}`}else if(view==='stats'){let wins=settled.filter(b=>b.status==='Won').length,loss=settled.filter(b=>b.status==='Lost').length,staked=settled.reduce((a,b)=>a+b.stake,0),pnl=settled.reduce((a,b)=>a+(b.pnl||0),0);el.innerHTML=`<div class="sectionhead"><h2>Performance</h2><span class="muted">Since launch</span></div><div class="metrics"><div class="metric"><small>WIN RATE</small><b>${settled.length?(wins/settled.length*100).toFixed(1)+'%':'—'}</b></div><div class="metric"><small>WINS</small><b>${wins}</b></div><div class="metric"><small>LOSSES</small><b>${loss}</b></div><div class="metric"><small>ROI</small><b class="${pnl>=0?'positive':'negative'}">${staked?(pnl/staked*100).toFixed(1)+'%':'—'}</b></div></div><div class="card" style="padding:16px"><div class="calc"><span>Starting bankroll</span><b>${fmt(state.initial)}</b></div><div class="calc"><span>Current balance</span><b>${fmt(state.balance)}</b></div><div class="calc"><span>Settled net P/L</span><b class="${pnl>=0?'positive':'negative'}">${fmt(pnl)}</b></div><div class="calc"><span>Total settled stakes</span><b>${fmt(staked)}</b></div></div>`}else if(view==='itf'){el.innerHTML=`<div class="sectionhead"><h2>ITF World Tennis Tour</h2><span class="pill open">Free scores feed</span></div>
+<div class="notice">ITF live and upcoming fixtures are sourced from Live Tennis API's free tier. Match-winner bookmaker odds are not included in its free plan. You can add your own virtual house prices to make practice bets.</div>
+<div class="card" style="padding:15px;margin-bottom:12px">
+<h3>Connect free ITF scores</h3><p class="muted">Get a free API key (no card) from Live Tennis API, then paste it below. The key stays in this browser's local storage and is sent directly to the data provider.</p>
+<p><a href="https://livetennisapi.com/subscribe/free" target="_blank" rel="noopener" style="color:var(--gold)">Get a free API key ↗</a> · <a href="https://docs.livetennisapi.com/live-scores.html" target="_blank" rel="noopener" style="color:var(--gold)">API documentation ↗</a></p>
+<input id="itfKey" class="stake" type="password" autocomplete="off" placeholder="Paste free API key">
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="smallbtn" id="saveItfKey">SAVE KEY</button><button class="smallbtn" id="loadItf">LOAD ITF MATCHES</button><button class="smallbtn" id="clearItfKey">CLEAR KEY</button></div>
+<div id="itfStatus" class="muted" style="margin-top:10px">${itfStatusText()}</div>
+</div>
+<div class="tabs" id="itfFilters"><button class="tab active" data-itf-status="live">Live now</button><button class="tab" data-itf-status="upcoming">Upcoming</button><button class="tab" data-itf-status="all">All loaded</button></div>
+<div class="tabs" id="itfTierFilters"><button class="tab active" data-itf-tier="all">All ITF</button><button class="tab" data-itf-tier="itf_m15">M15</button><button class="tab" data-itf-tier="itf_m25">M25</button><button class="tab" data-itf-tier="itf_w15">W15</button><button class="tab" data-itf-tier="itf_w35">W35</button><button class="tab" data-itf-tier="itf_w50">W50</button><button class="tab" data-itf-tier="itf_w75">W75</button><button class="tab" data-itf-tier="itf_w100">W100</button></div>
+<div id="itfMatches">${itfMarkup()}</div>
+<div class="muted" style="margin-top:10px">Free plan limits: 30 requests/minute and 100/day. This page only fetches when you press Load ITF Matches. Odds on this page are manually entered virtual prices, not bookmaker quotes.</div>`}else if(view==='liveconfig'){el.innerHTML=`<div class="sectionhead"><h2>Free live data</h2><span class="pill open">No subscription</span></div><div class="notice">Feed status: ${esc(feedState)}${lastFeedAt?' · Last checked '+new Date(lastFeedAt).toLocaleTimeString():''}</div><div class="card" style="padding:16px"><h3>Public sports feed</h3><p class="muted">This build includes an experimental Live2Sport feed adapter. Its availability, coverage, and response format have not been independently verified. Treat any feed result as unconfirmed until it appears in the app and matches the provider source.</p><div class="historyrow"><b>Cost</b><span>H$0 / $0</span></div><div class="historyrow"><b>Refresh</b><span>Manual refresh</span></div><div class="historyrow"><b>Provider cache</b><span>Up to 60 seconds</span></div><div class="historyrow"><b>Odds</b><span>Only if returned by the feed</span></div><p class="muted">This is not a guaranteed bookmaker stream. If the provider is unavailable or does not publish odds for a match, no live price should be assumed. Do not treat demo fixtures or manual prices as real market information.</p><p><a href="https://live2sport.com/sports-api.php" target="_blank" rel="noopener" style="color:var(--gold)">Feed documentation and attribution ↗</a></p><button class="primary" id="refreshFeed">REFRESH FREE DATA</button></div>`}else if(view==='manage'){el.innerHTML=`<div class="sectionhead"><h2>Manage demo events</h2><span class="muted">Add a fixture and its prices</span></div><div class="card" style="padding:16px"><form id="eventForm"><div class="muted">SPORT</div><select name="sport" class="stake"><option value="tennis">Tennis</option><option value="hockey">Hockey</option><option value="soccer">Soccer</option><option value="american">NFL</option></select><input name="league" class="stake" placeholder="Competition / league" required><input name="a" class="stake" placeholder="Competitor / team A" required><input name="b" class="stake" placeholder="Competitor / team B" required><input name="oddsA" class="stake" type="number" min="1.01" step=".01" placeholder="Odds for A" required><input name="oddsB" class="stake" type="number" min="1.01" step=".01" placeholder="Odds for B" required><input name="draw" class="stake" type="number" min="1.01" step=".01" placeholder="Draw odds (optional; soccer/hockey)"><select name="status" class="stake"><option>UPCOMING · MANUAL</option><option>LIVE · MANUAL</option></select><button class="primary">ADD EVENT</button></form></div><div class="sectionhead"><h2>Current event list</h2></div>${state.events.map(e=>`<div class="historyrow"><span>${esc(e.a)} vs ${esc(e.b)} <span class="muted">(${e.sport})</span></span><button class="smallbtn" data-deleteevent="${e.id}">Remove</button></div>`).join('')}`} }
+document.addEventListener('click',e=>{let nav=e.target.closest('[data-view]');if(nav){view=nav.dataset.view;document.querySelectorAll('.nav button[data-view]').forEach(b=>b.classList.toggle('active',b===nav));document.getElementById('sportsView').classList.toggle('hidden',!['sports','live'].includes(view));document.getElementById('otherView').classList.toggle('hidden',['sports','live'].includes(view));document.getElementById('pageTitle').textContent=({sports:'Sportsbook',live:'Live now',open:'Open bets',history:'Bet history',stats:'Statistics',manage:'Manage events',liveconfig:'Live data setup',itf:'ITF Tennis'})[view];render();if(view==='itf')renderItfPage();return}let tab=e.target.closest('[data-sport]');if(tab){activeSport=tab.dataset.sport;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b===tab));renderMatches();return}let pick=e.target.closest('[data-pick]');if(pick){let [id,ix]=pick.dataset.pick.split('|'),ev=state.events.find(x=>x.id===id),m=ev.markets[Number(ix)],key=pick.dataset.pick,idx=state.slip.findIndex(p=>p.key===key);if(idx>=0)state.slip.splice(idx,1);else{state.slip=state.slip.filter(p=>!p.key.startsWith(id+'|'));state.slip.push({key,eventId:id,selection:m[0],odds:Number(m[1]),a:ev.a,b:ev.b,sport:ev.sport})}save();return}let rem=e.target.closest('[data-remove]');if(rem){state.slip=state.slip.filter(p=>p.key!==rem.dataset.remove);save();return}let settle=e.target.closest('[data-settle]');if(settle){let b=state.bets.find(x=>x.id===settle.dataset.settle);let won=confirm('Settle this virtual bet as WON? Choose Cancel to settle as LOST.');b.status=won?'Won':'Lost';b.pnl=won?b.return-b.stake:-b.stake;if(won)state.balance+=b.return;save();return}let del=e.target.closest('[data-deleteevent]');if(del){if(state.bets.some(b=>b.status==='Open'&&b.picks.some(p=>p.eventId===del.dataset.deleteevent))){alert('This event is linked to an open bet. Settle that bet first.');return}state.events=state.events.filter(x=>x.id!==del.dataset.deleteevent);save()}});
+document.getElementById('stake').addEventListener('input',renderSlip);
+document.getElementById('placeBet').addEventListener('click',()=>{let stake=Number(document.getElementById('stake').value),odds=state.slip.reduce((a,p)=>a*p.odds,1);if(!Number.isFinite(stake)||stake<=0||stake>state.balance)return;let picks=JSON.parse(JSON.stringify(state.slip));state.balance-=stake;state.bets.push({id:'B'+Date.now(),picks,stake,odds,return:stake*odds,status:'Open',created:new Date().toISOString()});state.slip=[];save()});
+document.addEventListener('submit',e=>{if(e.target.id!=='eventForm')return;e.preventDefault();let f=new FormData(e.target),sport=f.get('sport'),markets=[[f.get('a'),Number(f.get('oddsA'))],[f.get('b'),Number(f.get('oddsB'))]],draw=Number(f.get('draw'));if(draw>1)markets.splice(1,0,['Draw',draw]);state.events.push({id:'m'+Date.now(),sport,league:f.get('league'),status:f.get('status'),time:'Manual fixture',a:f.get('a'),b:f.get('b'),markets,type:markets.length===3?'three':'two'});save();e.target.reset();});
+document.getElementById('sportTabs').addEventListener('click',e=>{});
+
+// Free public feed integration. No API key, paid plan, or bookmaker account.
+const FEED='https://live2sport.com/api/v1/matches';
+const SPORT_FEEDS=[['tennis','tennis'],['hockey','hockey'],['soccer','soccer'],['american','american-football']];
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function asNum(v){const n=Number(v);return Number.isFinite(n)&&n>1?n:null}
+function mapFeedMatch(m,sport){
+  const odds=m.market_odds||{};
+  const home=asNum(odds.home), away=asNum(odds.away), draw=asNum(odds.draw);
+  const markets=[];
+  if(home)markets.push([m.home_team||'Home',home]);
+  if(draw)markets.push(['Draw',draw]);
+  if(away)markets.push([m.away_team||'Away',away]);
+  const status=String(m.status||'prematch').toLowerCase();
+  const live=status==='live';
+  const sc=m.score||{};
+  let scoreText='';
+  if(sc.live && typeof sc.live==='object') scoreText=Object.values(sc.live).filter(Boolean).join('–');
+  else if(sc.live!==undefined && sc.live!==null) scoreText=String(sc.live);
+  else if(sc.final && typeof sc.final==='object') scoreText=Object.values(sc.final).filter(Boolean).join('–');
+  else if(sc.final!==undefined && sc.final!==null) scoreText=String(sc.final);
+  const time=live?(sc.live_period||sc.live_detail||'In progress'):(m.kickoff_utc?new Date(m.kickoff_utc).toLocaleString():'Scheduled');
+  return {id:'feed_'+sport+'_'+(m.id||m.event_id||btoa(unescape(encodeURIComponent((m.home_team||'')+(m.away_team||'')+(m.kickoff_utc||''))))),
+    sport,league:m.league||m.competition||sport.toUpperCase(),status:live?'LIVE · PUBLIC FEED':status==='finished'?'FINISHED · PUBLIC FEED':'UPCOMING · PUBLIC FEED',
+    time,a:m.home_team||'Home',b:m.away_team||'Away',score:scoreText,markets,source:'Live2Sport',updatedAt:new Date().toISOString()};
+}
+async function refreshFreeFeed(){
+  feedState='Refreshing public feed…';feedErrors=[];render();
+  let combined=[];
+  for(let i=0;i<SPORT_FEEDS.length;i++){
+    const [key,slug]=SPORT_FEEDS[i];
+    try{
+      const response=await fetch(`${FEED}?sport=${encodeURIComponent(slug)}&limit=100`,{cache:'no-store'});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const payload=await response.json();
+      const rows=Array.isArray(payload)?payload:(payload.matches||payload.events||payload.data||[]);
+      combined.push(...rows.map(m=>mapFeedMatch(m,key)).filter(m=>m.status.startsWith('LIVE')||m.status.startsWith('UPCOMING')));
+    }catch(err){feedErrors.push(key+': '+err.message)}
+    if(i<SPORT_FEEDS.length-1)await wait(5100);
+  }
+  // Only replace the public-feed rows; preserve manually added fixtures.
+  state.events=state.events.filter(e=>String(e.id).startsWith('m')).concat(combined);
+  lastFeedAt=new Date().toISOString();
+  feedState=feedErrors.length?`Partial feed; ${feedErrors.join(' · ')}`:`Connected · ${combined.length} events loaded`;
+  localStorage.setItem('houseState',JSON.stringify(state));
+  render();
+}
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='refreshFeed')refreshFreeFeed()});
+
+
+// ITF-only feed: free tier provides live/upcoming scores and fixtures, not bookmaker odds.
+let itfRows=[], itfFilter='live', itfTier='all', itfStatus='No API key saved yet.';
+function itfStatusText(){return esc(itfStatus)}
+function itfScore(m){
+  const sc=m.score||{};
+  if(!sc)return 'Score not available';
+  const sets=Array.isArray(sc.sets)?sc.sets.join('–'):'';
+  const games=Array.isArray(sc.games)?sc.games[0].map((g,i)=>`${g}-${(sc.games[1]||[])[i]??'?'}`).join(' · '):'';
+  const points=Array.isArray(sc.points)?sc.points.join('–'):'';
+  return [sets,games,points].filter(Boolean).join('  ')||'Score not available';
+}
+function itfMarkup(){
+  const rows=itfRows.filter(m=>(itfFilter==='all'||m.status===itfFilter)&&(itfTier==='all'||m.tier===itfTier));
+  if(!rows.length)return '<div class="empty">No ITF matches loaded for this filter. Save your free API key and load the feed.</div>';
+  return rows.map(m=>{
+    const p1=m.players?.p1?.name||'Player 1',p2=m.players?.p2?.name||'Player 2';
+    const live=m.status==='live',date=m.scheduled_time?new Date(m.scheduled_time).toLocaleString():'Start time unavailable';
+    const tier=(m.tier||'ITF').replaceAll('_',' ').toUpperCase();
+    const score=itfScore(m);
+    const eventId='itf_'+m.id;
+    const linked=state.events.find(e=>e.id===eventId);
+    const markets=linked?.markets||[];
+    const oddsUI=markets.length?`<div class="market">${markets.map((o,i)=>`<button class="odd" data-pick="${eventId}|${i}"><small>${esc(o[0])}</small><strong>${Number(o[1]).toFixed(2)}</strong></button>`).join('')}</div>`:
+      `<div class="muted" style="margin:8px 0">No free bookmaker odds for this ITF match. Set virtual prices:</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="muted">${esc(p1)}<input class="stake" type="number" min="1.01" step=".01" id="itfA_${m.id}" value="1.90"></label><label class="muted">${esc(p2)}<input class="stake" type="number" min="1.01" step=".01" id="itfB_${m.id}" value="1.90"></label></div>
+      <button class="smallbtn" data-house="${m.id}" style="margin-top:5px">ADD VIRTUAL PRICES</button>`;
+    return `<div class="card match"><div class="matchtop"><div><div class="league">${esc(m.tournament||'ITF World Tennis Tour')} · ${tier} · ${esc(m.round_label||m.round||'')}</div><div class="teams">${esc(p1)} <span style="color:#65717e;font-weight:400">vs</span> ${esc(p2)}</div><div class="muted">${esc(m.gender||'')} · ${esc(m.draw||'draw unknown')} ${m.is_qualifying===true?'· QUALIFYING':''} ${m.surface?'· '+esc(m.surface):''}</div></div><div style="text-align:right"><div class="${live?'live':'muted'}">${live?'LIVE':'UPCOMING'}</div><div class="muted">${esc(date)}</div></div></div><div class="muted" style="margin:0 0 10px">Score: ${esc(score)}</div>${oddsUI}</div>`;
+  }).join('');
+}
+async function loadITF(){
+  const key=localStorage.getItem('obtp_itf_key');
+  if(!key){itfStatus='Add a free Live Tennis API key first.';document.getElementById('itfStatus').textContent=itfStatus;return}
+  const statusEl=document.getElementById('itfStatus');if(statusEl)statusEl.textContent='Loading ITF live and upcoming matches…';
+  try{
+    const base='https://api.livetennisapi.com/api/public/v1/matches';
+    const headers={'X-API-Key':key};
+    const [liveRes,upRes]=await Promise.all([
+      fetch(base+'?status=live&tour=itf&draw=singles&limit=100',{headers}),
+      fetch(base+'?status=upcoming&tour=itf&draw=singles&limit=100',{headers})
+    ]);
+    const l=await liveRes.json(),u=await upRes.json();
+    if(!liveRes.ok)throw new Error(l.message||l.error||('Live feed HTTP '+liveRes.status));
+    if(!upRes.ok)throw new Error(u.message||u.error||('Upcoming feed HTTP '+upRes.status));
+    const combined=[...(l.data||[]),...(u.data||[])];
+    itfRows=combined;
+    // Keep match metadata locally for bet slip and manual house prices.
+    for(const m of combined){
+      const id='itf_'+m.id;
+      let ev=state.events.find(x=>x.id===id);
+      const p1=m.players?.p1?.name||'Player 1',p2=m.players?.p2?.name||'Player 2';
+      if(!ev){state.events.push({id,sport:'tennis',league:(m.tournament||'ITF')+' · '+(m.tier||'ITF'),status:m.status==='live'?'LIVE · ITF FEED':'UPCOMING · ITF FEED',time:m.scheduled_time||'',a:p1,b:p2,score:itfScore(m),markets:[]})}
+      else{ev.status=m.status==='live'?'LIVE · ITF FEED':'UPCOMING · ITF FEED';ev.score=itfScore(m);ev.time=m.scheduled_time||ev.time}
+    }
+    localStorage.setItem('houseState',JSON.stringify(state));
+    itfStatus=`Connected: ${combined.length} ITF singles matches (${(l.data||[]).length} live, ${(u.data||[]).length} upcoming).`;
+    renderItfPage();
+  }catch(err){itfStatus='Feed error: '+err.message;renderItfPage()}
+}
+function renderItfPage(){
+ const st=document.getElementById('itfStatus');if(st)st.textContent=itfStatus;
+ const list=document.getElementById('itfMatches');if(list)list.innerHTML=itfMarkup();
+ const keyInput=document.getElementById('itfKey');if(keyInput&&!keyInput.value&&localStorage.getItem('obtp_itf_key'))keyInput.value='••••••••••••••••';
+}
+document.addEventListener('click',async e=>{
+ if(e.target?.id==='saveItfKey'){const v=document.getElementById('itfKey').value.trim();if(!v||v.startsWith('••')){itfStatus='Paste a valid API key first.'}else{localStorage.setItem('obtp_itf_key',v);itfStatus='Free API key saved on this device.'}renderItfPage()}
+ if(e.target?.id==='clearItfKey'){localStorage.removeItem('obtp_itf_key');document.getElementById('itfKey').value='';itfRows=[];itfStatus='API key cleared.';renderItfPage()}
+ if(e.target?.id==='loadItf')await loadITF();
+ const f=e.target?.closest('[data-itf-status]');if(f){itfFilter=f.dataset.itfStatus;document.querySelectorAll('[data-itf-status]').forEach(b=>b.classList.toggle('active',b===f));renderItfPage()}
+ const tf=e.target?.closest('[data-itf-tier]');if(tf){itfTier=tf.dataset.itfTier;document.querySelectorAll('[data-itf-tier]').forEach(b=>b.classList.toggle('active',b===tf));renderItfPage()}
+ const house=e.target?.closest('[data-house]');if(house){
+   const m=itfRows.find(x=>String(x.id)===house.dataset.house);if(!m)return;
+   const a=Number(document.getElementById('itfA_'+m.id).value),b=Number(document.getElementById('itfB_'+m.id).value);
+   if(!(a>1&&b>1)){alert('Enter decimal prices greater than 1.00');return}
+   const p1=m.players?.p1?.name||'Player 1',p2=m.players?.p2?.name||'Player 2',id='itf_'+m.id;
+   let ev=state.events.find(x=>x.id===id);if(!ev){ev={id,sport:'tennis',league:m.tournament||'ITF',status:'LIVE · ITF FEED',time:m.scheduled_time||'',a:p1,b:p2,markets:[]};state.events.push(ev)}
+   ev.markets=[[p1,a],[p2,b]];save();renderItfPage();
+ }
+});
+
+render();
+</script>
+</body></html>
