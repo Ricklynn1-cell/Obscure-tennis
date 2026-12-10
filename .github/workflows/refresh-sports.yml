@@ -16,7 +16,7 @@ jobs:
       - name: Fetch public scoreboards and create virtual markets
         run: |
           python - <<'PY'
-          import json, urllib.request, datetime, re
+          import json, urllib.request, datetime, re, hashlib
           feeds = [
             ("tennis","ATP","https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard?limit=100"),
             ("tennis","WTA","https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard?limit=100"),
@@ -45,8 +45,20 @@ jobs:
                 live=state=="in"
                 scores=[home.get("score"),away.get("score")]
                 score="–".join(str(x or "0") for x in scores) if any(x is not None for x in scores) else ""
-                if sport=="soccer": markets=[[a,2.45],["Draw",3.15],[b,2.85]]
-                else: markets=[[a,1.90],[b,1.90]]
+                # Match-specific simulated prices: deterministic between refreshes,
+                # with an implied house margin. These are NOT bookmaker odds.
+                seed=int(hashlib.sha256((str(ev.get("id"))+a+b).encode()).hexdigest()[:8],16)
+                if sport=="soccer":
+                  draw_p=0.22+(seed%900)/10000
+                  home_share=0.46+((seed>>8)%2200)/10000
+                  home_p=(1-draw_p)*home_share
+                  away_p=(1-draw_p)*(1-home_share)
+                  margin=1.07
+                  markets=[[a,round(1/(home_p*margin),2)],["Draw",round(1/(draw_p*margin),2)],[b,round(1/(away_p*margin),2)]]
+                else:
+                  fav_p=0.53+(seed%1900)/10000
+                  margin=1.06
+                  markets=[[a,round(1/(fav_p*margin),2)],[b,round(1/((1-fav_p)*margin),2)]]
                 events.append({
                   "id":"espn_"+re.sub(r"[^a-z0-9]","_",league.lower())+"_"+str(ev.get("id")),
                   "sport":sport,"league":league,
