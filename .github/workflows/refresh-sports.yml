@@ -69,7 +69,7 @@ jobs:
                 start=ev.get("commence_time","")
                 try:
                   dt=datetime.datetime.fromisoformat(start.replace("Z","+00:00"))
-                  status="UPCOMING · BOOKMAKER ODDS" if dt>now else "STARTED · BOOKMAKER ODDS"
+                  status="UPCOMING · BOOKMAKER ODDS" if dt>now else "LIVE · BOOKMAKER ODDS"
                   when=dt.astimezone().strftime("%a %d %b · %H:%M")
                 except Exception:
                   status="FIXTURE · BOOKMAKER ODDS"
