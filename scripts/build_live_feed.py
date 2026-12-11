@@ -44,7 +44,7 @@ def normalize_event(event, sport, league, now=None):
     detail = status_type.get("shortDetail") or status_type.get("detail") or status_type.get("name") or ""
     display_clock = status.get("displayClock") or ""
     period = status.get("period")
-    clock = str(detail or display_clock or (f"Period {period}" if period else "")).strip()
+    clock = str(detail or display_clock or "").strip()
     start = event.get("date") or ""
     parsed_start = parse_time(start)
 
