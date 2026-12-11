@@ -104,7 +104,21 @@ document.addEventListener('click',e=>{let nav=e.target.closest('[data-view]');if
 document.getElementById('stake').addEventListener('input',renderSlip);
 document.getElementById('placeBet').addEventListener('click',()=>{let stake=Number(document.getElementById('stake').value),odds=state.slip.reduce((a,p)=>a*p.odds,1);if(!Number.isFinite(stake)||stake<=0||stake>state.balance)return;let picks=JSON.parse(JSON.stringify(state.slip));state.balance-=stake;state.bets.push({id:'B'+Date.now(),picks,stake,odds,return:stake*odds,status:'Open',created:new Date().toISOString()});state.slip=[];save()});
 document.addEventListener('submit',e=>{if(e.target.id!=='eventForm')return;e.preventDefault();let f=new FormData(e.target),sport=f.get('sport'),markets=[[f.get('a'),Number(f.get('oddsA'))],[f.get('b'),Number(f.get('oddsB'))]],draw=Number(f.get('draw'));if(draw>1)markets.splice(1,0,['Draw',draw]);state.events.push({id:'m'+Date.now(),sport,league:f.get('league'),status:f.get('status'),time:'Manual fixture',a:f.get('a'),b:f.get('b'),markets,type:markets.length===3?'three':'two'});save();e.target.reset();});
-document.getElementById('sportTabs').addEventListener('click',e=>{});
+// Explicit controls: attach handlers directly so navigation and sport filters never depend on delegated click bubbling.
+document.querySelectorAll('.nav button[data-view]').forEach(btn=>btn.addEventListener('click',()=>{
+  view=btn.dataset.view;
+  document.querySelectorAll('.nav button[data-view]').forEach(b=>b.classList.toggle('active',b===btn));
+  document.getElementById('sportsView').classList.toggle('hidden',!['sports','live'].includes(view));
+  document.getElementById('otherView').classList.toggle('hidden',['sports','live'].includes(view));
+  document.getElementById('pageTitle').textContent=({sports:'Sportsbook',live:'Live now',open:'Open bets',history:'Bet history',stats:'Statistics',manage:'Manage events',liveconfig:'Live data setup',itf:'ITF Tennis'})[view]||'Sportsbook';
+  render();if(view==='itf')renderItfPage();
+}));
+document.querySelectorAll('#sportTabs button[data-sport]').forEach(btn=>btn.addEventListener('click',()=>{
+  activeSport=btn.dataset.sport;
+  document.querySelectorAll('#sportTabs button[data-sport]').forEach(b=>b.classList.toggle('active',b===btn));
+  renderMatches();
+}));
+
 
 // Free public feed integration. No API key, paid plan, or bookmaker account.
 // Automatic public scoreboards. ESPN's public JSON scoreboards require no key.
