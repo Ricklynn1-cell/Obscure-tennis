@@ -7,8 +7,8 @@ on:
       - 'tests/test_live_feed.py'
   workflow_dispatch:
   schedule:
-    # Offset away from the busiest top-of-hour minute; still runs every five minutes.
-    - cron: "2-59/5 * * * *"
+    # Five-minute score refresh cadence.
+    - cron: "*/5 * * * *"
 permissions:
   contents: write
 concurrency:
