@@ -34,7 +34,7 @@ input[type=number]{appearance:textfield}.empty{padding:28px;text-align:center;co
 </nav></aside>
 <main>
 <div class="hero"><div><div class="eyebrow">THE PRIVATE BOOK</div><h1 id="pageTitle">Sportsbook</h1></div><div class="date" id="today"></div></div>
-<div class="notice"><b>VIRTUAL SPORTSBOOK</b> — Fixtures and best available bookmaker prices load from The Odds API. A price is labelled real only when a bookmaker supplies it. ITF feed is optional. No real-money betting.</div>
+<div class="notice"><b>VIRTUAL SPORTSBOOK</b> — Fixtures and pre-match bookmaker prices load from The Odds API. Verified live scores also carry clearly labelled simulated in-play prices that move with score and clock. These are not bookmaker quotes. ITF feed is optional. No real-money betting.</div>
 <section id="sportsView">
 <div class="metrics">
 <div class="metric"><small>AVAILABLE BALANCE</small><b id="balance">H$100,000</b></div><div class="metric"><small>OPEN STAKES</small><b id="openStake">H$0</b></div><div class="metric"><small>NET P/L</small><b id="profit">H$0</b></div><div class="metric"><small>SETTLED BETS</small><b id="settledCount">0</b></div>
@@ -92,7 +92,7 @@ function renderMatches(){
     const label=verified?'LIVE · SCORE VERIFIED':itfLive?'LIVE · ITF FEED':staleLive?'STALE SCORE · NOT LIVE':finished?'FINAL':passed?'START TIME PASSED · SCORE UNVERIFIED':'UPCOMING';
     const clock=verified?(e.periodClock||'Clock unavailable'):itfLive?(e.time||'In progress'):staleLive?'':(e.time||'');
     const score=(verified||itfLive)&&e.score?'<div style="font-size:22px;font-weight:900;color:var(--gold);margin-top:5px">'+esc(e.score)+'</div>':'';
-    const feed=verified?'<div class="muted">Score feed: ESPN</div><div class="muted">Updated '+(e.scoreUpdatedAt?new Date(e.scoreUpdatedAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' Taipei':'time unavailable')+'</div>':itfLive?'<div class="muted">Score feed: ITF provider</div>':'';
+    const feed=verified?'<div class="muted">Score feed: ESPN</div><div class="muted" style="color:var(--gold)">SIMULATED IN-PLAY PRICES</div><div class="muted">Updated '+(e.scoreUpdatedAt?new Date(e.scoreUpdatedAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' Taipei':'time unavailable')+'</div>':itfLive?'<div class="muted">Score feed: ITF provider</div>':'';
     return `<div class="card match"><div class="matchtop"><div><div class="league">${esc(e.league||'SPORT')} · ${esc(String(e.sport||'').toUpperCase())}</div><div class="teams">${esc(e.a||'Home')} <span style="color:#65717e;font-weight:400">vs</span> ${esc(e.b||'Away')}</div>${score}<div class="muted" style="margin-top:3px">${esc(clock)}</div></div><div style="text-align:right"><div class="${live?'live':'muted'}">${label}</div>${feed}</div></div><div class="market">${e.markets&&e.markets.length?e.markets.map((m,i)=>{let key=e.id+'|'+i,selected=state.slip.some(p=>p.key===key);return `<button class="odd ${selected?'selected':''}" data-pick="${esc(key)}"><small>${esc(m[0])}</small><strong>${Number(m[1]).toFixed(2)}</strong></button>`}).join(''):'<div class="muted" style="grid-column:1/-1;padding:8px 2px">No bookmaker odds available.</div>'}</div></div>`;
   }).join(''):'<div class="empty">No matches currently have a verified live score and period clock. This view will not show games that have merely passed their start time.</div>';
 }
@@ -183,6 +183,21 @@ function mapEspnEvent(event,feed){
   };
 }
 function scoreKey(s){return String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');}
+function livePracticeMarkets(sport,home,away,homeScore,awayScore,clock,eventId){
+  // Virtual in-play prices respond to score margin and match progress; never bookmaker quotes.
+  const hs=Number.parseFloat(homeScore)||0,as=Number.parseFloat(awayScore)||0;
+  const diff=Math.max(-8,Math.min(8,hs-as)),t=String(clock||'');
+  let progress=0.5;const minute=t.match(/(\d{1,3})\s*[′']/);
+  if(minute)progress=Math.max(0.05,Math.min(0.98,Number(minute[1])/90));
+  else{const period=t.match(/(\d)(?:st|nd|rd|th)\s+period/i),mm=t.match(/(\d{1,2}):(\d{2})/);
+    if(period&&mm)progress=Math.max(0.05,Math.min(0.98,((Number(period[1])-1)*20+(20-(Number(mm[1])+Number(mm[2])/60)))/60));
+    else if(/q[234]|quarter\s*[234]/i.test(t))progress=0.65;else if(/q1|quarter\s*1/i.test(t))progress=0.2;}
+  const scale=sport==='tennis'?0.12:sport==='hockey'?0.075:sport==='american'?0.055:0.085;
+  const pHome=Math.max(0.12,Math.min(0.88,0.5+diff*scale*(0.75+progress)));
+  if(sport==='soccer'){const drawP=Math.max(0.08,Math.min(0.34,(diff===0?0.27:0.19)-progress*0.07)),remain=1-drawP;
+    return [[home,Number((1/(remain*pHome*1.06)).toFixed(2))],['Draw',Number((1/(drawP*1.06)).toFixed(2))],[away,Number((1/(remain*(1-pHome)*1.06)).toFixed(2))]];}
+  return [[home,Number((1/(pHome*1.06)).toFixed(2))],[away,Number((1/((1-pHome)*1.06)).toFixed(2))]];
+}
 async function refreshLiveScores(){
   const r=await fetch('live-scores.json?refresh='+Date.now(),{cache:'no-store'});
   if(!r.ok)throw new Error('Live scoreboard snapshot unavailable (HTTP '+r.status+').');
@@ -203,9 +218,9 @@ async function refreshLiveScores(){
       time:row.clock,periodClock:row.clock,
       a:row.home,b:row.away,
       score:String(row.homeScore)+'–'+String(row.awayScore),
-      markets:matched?.markets||[],
+      markets:livePracticeMarkets(row.sport,row.home,row.away,row.homeScore,row.awayScore,row.clock,row.id),
       source:'ESPN server-side scoreboard',
-      priceType:matched?.priceType==='REAL BOOKMAKER ODDS'?'REAL BOOKMAKER ODDS':'NO MATCHED BOOKMAKER PRICE',
+      priceType:'SIMULATED IN-PLAY PRICES',
       scoreUpdatedAt:payload.updatedAt,
       commenceTime:row.date||''
     });
