@@ -1,0 +1,72 @@
+name: Refresh live scoreboards
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+permissions:
+  contents: write
+concurrency:
+  group: live-score-refresh
+  cancel-in-progress: true
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch live scoreboards
+        run: |
+          python - <<'PY'
+          import json, urllib.request, datetime
+          feeds = [
+            ("tennis","ATP","https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard?limit=100"),
+            ("tennis","WTA","https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard?limit=100"),
+            ("hockey","NHL","https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?limit=100"),
+            ("soccer","Premier League","https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?limit=100"),
+            ("soccer","La Liga","https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard?limit=100"),
+            ("soccer","Serie A","https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/scoreboard?limit=100"),
+            ("soccer","Champions League","https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?limit=100"),
+            ("american","NFL","https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?limit=100")
+          ]
+          rows, errors = [], []
+          for sport, league, url in feeds:
+            try:
+              req=urllib.request.Request(url,headers={"User-Agent":"ObscureBetsThatPay/1.0","Accept":"application/json"})
+              with urllib.request.urlopen(req,timeout=25) as res: data=json.load(res)
+              for ev in data.get("events",[]):
+                comp=(ev.get("competitions") or [{}])[0]
+                teams=comp.get("competitors",[])
+                home=next((x for x in teams if x.get("homeAway")=="home"),teams[0] if teams else {})
+                away=next((x for x in teams if x.get("homeAway")=="away"),teams[1] if len(teams)>1 else {})
+                if not home or not away: continue
+                status=comp.get("status") or ev.get("status") or {}
+                typ=status.get("type") or {}
+                state=typ.get("state","pre")
+                hs,ascore=home.get("score"),away.get("score")
+                has_score=hs not in (None,"") and ascore not in (None,"")
+                detail=typ.get("shortDetail") or typ.get("detail") or typ.get("name") or ""
+                rows.append({
+                  "id":str(ev.get("id","")), "sport":sport,"league":league,
+                  "home":(home.get("team") or {}).get("displayName") or (home.get("team") or {}).get("name") or home.get("displayName","Home"),
+                  "away":(away.get("team") or {}).get("displayName") or (away.get("team") or {}).get("name") or away.get("displayName","Away"),
+                  "homeScore":hs,"awayScore":ascore,"hasScore":has_score,
+                  "state":state,"clock":detail,"date":ev.get("date",""),
+                  "period":status.get("period"),"displayClock":status.get("displayClock","")
+                })
+              print(league, "events:", len(data.get("events",[])))
+            except Exception as e:
+              errors.append(league+": "+str(e)); print("Feed error:",league,str(e))
+          payload={"updatedAt":datetime.datetime.now(datetime.timezone.utc).isoformat(),"events":rows,"errors":errors}
+          with open("live-scores.json","w") as f: json.dump(payload,f,separators=(",",":"))
+          print("Wrote",len(rows),"scoreboard events; errors:",errors)
+          if not rows: raise SystemExit("No scoreboards returned; refusing to publish an empty feed.")
+          PY
+      - name: Publish live scoreboard snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add live-scores.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh live scoreboard snapshot"
+            git pull --rebase origin main
+            git push
+          fi
