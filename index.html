@@ -236,21 +236,22 @@ async function fetchDirectESPNLive(){
       const homeScore=home.score,awayScore=away.score;
       const hasScore=homeScore!==undefined&&homeScore!==null&&awayScore!==undefined&&awayScore!==null;
       const clock=String(type.shortDetail||type.detail||status.displayClock||'').trim();
-      if(state!=='in'||!hasScore||!clock)return null;
-      return {id:String(event.id||''),sport,league,
+      if(!hasScore||!['in','post'].includes(state))return null;
+      if(state==='in'&&!clock)return null;
+      return {id:String(event.id||''),sport,league,state,
         home:home.team.displayName||home.team.name||'Home',
         away:away.team.displayName||away.team.name||'Away',
         homeScore:String(homeScore),awayScore:String(awayScore),
-        clock,date:event.date||''};
+        clock:state==='post'?(clock||'Final'):clock,date:event.date||''};
     }).filter(Boolean);
   }));
   const rows=results.flatMap(x=>x.status==='fulfilled'?x.value:[]);
   const successful=results.filter(x=>x.status==='fulfilled').length;
-  if(!successful)throw new Error('Direct ESPN live requests were blocked or unavailable.');
+  if(!successful)throw new Error('Direct ESPN requests were blocked or unavailable.');
   return {rows,successful,checkedAt:new Date().toISOString(),errors:results.filter(x=>x.status==='rejected').map(x=>String(x.reason))};
 }
 async function refreshLiveScores(){
-  let rows=[],updatedAt='',source='ESPN direct live feed',errors=[];
+  let rows=[],updatedAt='',source='ESPN direct scoreboard',errors=[];
   try{
     const direct=await fetchDirectESPNLive();
     rows=direct.rows;updatedAt=direct.checkedAt;errors=direct.errors;
@@ -258,24 +259,27 @@ async function refreshLiveScores(){
     const r=await fetch('live-scores.json?refresh='+Date.now(),{cache:'no-store'});
     if(!r.ok)throw new Error('Direct ESPN refresh failed and server snapshot is unavailable.');
     const payload=await r.json();
-    rows=(payload.events||[]).filter(row=>row.state==='in'&&row.hasScore&&row.clock);
+    rows=(payload.events||[]).filter(row=>row.hasScore&&(row.state==='in'||row.state==='post'));
     updatedAt=payload.updatedAt;source='ESPN cached snapshot';errors=[String(directError)];
   }
-  state.events=(state.events||[]).filter(e=>!String(e.id).startsWith('live_'));
-  const oddsEvents=state.events.slice();
+  const norm=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+  const scoreRows=rows.map(row=>({...row,homeKey:norm(row.home),awayKey:norm(row.away)}));
+  state.events=(state.events||[]).filter(e=>!String(e.id).startsWith('live_')&&!scoreRows.some(row=>
+    e.sport===row.sport&&((norm(e.a)===row.homeKey&&norm(e.b)===row.awayKey)||(norm(e.a)===row.awayKey&&norm(e.b)===row.homeKey))
+  ));
   let updated=0;
-  for(const row of rows){
-    const hn=scoreKey(row.home),an=scoreKey(row.away);
+  for(const row of scoreRows){
+    const finished=row.state==='post';
     state.events.push({
       id:'live_'+row.league.replace(/[^a-z0-9]/gi,'_')+'_'+row.id,
       sport:row.sport,league:row.league,
-      status:'LIVE · SCORE VERIFIED',
-      time:row.clock,periodClock:row.clock,
+      status:finished?'FINISHED · ESPN':'LIVE · SCORE VERIFIED',
+      time:row.clock,periodClock:finished?'':row.clock,
       a:row.home,b:row.away,
       score:String(row.homeScore)+'–'+String(row.awayScore),
-      markets:livePracticeMarkets(row.sport,row.home,row.away,row.homeScore,row.awayScore,row.clock,row.id),
+      markets:finished?[]:livePracticeMarkets(row.sport,row.home,row.away,row.homeScore,row.awayScore,row.clock,row.id),
       source:source,
-      priceType:'SIMULATED IN-PLAY PRICES',
+      priceType:finished?'FINAL SCORE · ESPN':'SIMULATED IN-PLAY PRICES',
       scoreUpdatedAt:updatedAt,
       commenceTime:row.date||''
     });
