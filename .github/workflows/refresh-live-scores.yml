@@ -1,5 +1,8 @@
 name: Refresh live scoreboards
 on:
+  push:
+    paths:
+      - '.github/workflows/refresh-live-scores.yml'
   workflow_dispatch:
   schedule:
     - cron: "*/5 * * * *"
