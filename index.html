@@ -82,7 +82,7 @@ function save(){localStorage.setItem('houseState',JSON.stringify(state));render(
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function render(){document.getElementById('balance').textContent=fmt(state.balance);document.getElementById('topBalance').textContent=fmt(state.balance);let open=state.bets.filter(x=>x.status==='Open');document.getElementById('openStake').textContent=fmt(open.reduce((a,b)=>a+b.stake,0));let settled=state.bets.filter(x=>x.status!=='Open');document.getElementById('settledCount').textContent=settled.length;document.getElementById('profit').textContent=fmt(settled.reduce((a,b)=>a+(b.pnl||0),0));document.getElementById('profit').className=settled.reduce((a,b)=>a+(b.pnl||0),0)>=0?'positive':'';document.getElementById('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric',year:'numeric'});renderSlip();if(view==='sports'||view==='live')renderMatches();else renderOther()}
 function renderMatches(){
-  const verifiedLive=e=>e.status==='LIVE · SCORE VERIFIED'&&Boolean(e.score)&&Boolean(e.periodClock);
+  const verifiedLive=e=>{const age=Date.now()-new Date(e.scoreUpdatedAt||'').getTime();return e.status==='LIVE · SCORE VERIFIED'&&Boolean(e.score)&&Boolean(e.periodClock)&&Number.isFinite(age)&&age>=-60000&&age<=10*60*1000;};
   let list=state.events.filter(e=>(activeSport==='all'||e.sport===activeSport)&&(view!=='live'||verifiedLive(e))).sort((a,b)=>(verifiedLive(b)?1:0)-(verifiedLive(a)?1:0));
   document.getElementById('matchesHeading').textContent=view==='live'?'Live matches · verified scores only':'Live and upcoming events';
   document.getElementById('matches').innerHTML=list.length?list.map(e=>{
