@@ -69,15 +69,15 @@ jobs:
                 start=ev.get("commence_time","")
                 try:
                   dt=datetime.datetime.fromisoformat(start.replace("Z","+00:00"))
-                  status="UPCOMING · BOOKMAKER ODDS" if dt>now else "LIVE · BOOKMAKER ODDS"
-                  when=dt.astimezone().strftime("%a %d %b · %H:%M")
+                  status="UPCOMING · BOOKMAKER ODDS" if dt>now else "START TIME PASSED · SCORE UNVERIFIED"
+                  when=dt.astimezone(datetime.timezone(datetime.timedelta(hours=8))).strftime("%a %d %b · %H:%M Taipei")
                 except Exception:
                   status="FIXTURE · BOOKMAKER ODDS"
                   when=start or "Time TBA"
                 events.append({
                   "id":"odds_"+str(ev.get("id")),
                   "sport":sport,"league":league,
-                  "status":status,"time":when,
+                  "status":status,"time":when,"commenceTime":start,
                   "a":home,"b":away,"score":"",
                   "markets":markets,
                   "source":"The Odds API · best listed price",
