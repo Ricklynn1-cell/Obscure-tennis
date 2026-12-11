@@ -160,12 +160,15 @@ function mapEspnEvent(event,feed){
 }
 function scoreKey(s){return String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');}
 async function refreshLiveScores(){
-  const scoreFeeds=ESPN_FEEDS.filter(f=>['NHL','Premier League','NFL','ATP','WTA'].includes(f.league));
-  const results=await Promise.allSettled(scoreFeeds.map(async feed=>{
+  // Live scoreboard is the source of truth. Odds are attached only when an exact team match exists.
+  state.events=(state.events||[]).filter(e=>!String(e.id).startsWith('live_'));
+  const oddsEvents=state.events.filter(e=>!String(e.id).startsWith('live_'));
+  const results=await Promise.allSettled(ESPN_FEEDS.map(async feed=>{
     const r=await fetch(feed.url,{cache:'no-store'});if(!r.ok)throw new Error(feed.league+' score feed HTTP '+r.status);
     const data=await r.json();return {feed,events:data.events||[]};
   }));
   let updated=0;
+  const liveRows=[];
   for(const result of results){
     if(result.status!=='fulfilled')continue;
     const {feed,events}=result.value;
@@ -173,37 +176,36 @@ async function refreshLiveScores(){
       const comp=(event.competitions||[])[0]||{}, competitors=comp.competitors||[];
       const home=competitors.find(x=>x.homeAway==='home')||competitors[0]||{};
       const away=competitors.find(x=>x.homeAway==='away')||competitors[1]||{};
-      const hn=scoreKey(home.team?.displayName||home.team?.name||home.displayName);
-      const an=scoreKey(away.team?.displayName||away.team?.name||away.displayName);
+      const homeName=home.team?.displayName||home.team?.name||home.displayName||'Home';
+      const awayName=away.team?.displayName||away.team?.name||away.displayName||'Away';
+      const hn=scoreKey(homeName),an=scoreKey(awayName);
       if(!hn||!an)continue;
       const type=(comp.status||event.status||{}).type||{};
       const stateName=String(type.state||'pre').toLowerCase();
       const rawHome=home.score,rawAway=away.score;
       const hasScore=rawHome!==undefined&&rawHome!==null&&rawHome!==''&&rawAway!==undefined&&rawAway!==null&&rawAway!=='';
       const detail=type.shortDetail||type.detail||type.name||'';
-      for(const ev of state.events){
-        if(ev.sport!==feed.sport)continue;
-        const enA=scoreKey(ev.a),enB=scoreKey(ev.b);
-        const same=enA===hn&&enB===an,reverse=enA===an&&enB===hn;
-        if(!same&&!reverse)continue;
-        if(stateName==='in'&&hasScore&&detail){
-          ev.status='LIVE · SCORE VERIFIED';
-          ev.score=reverse?String(rawAway)+'–'+String(rawHome):String(rawHome)+'–'+String(rawAway);
-          ev.periodClock=detail;
-          ev.scoreUpdatedAt=new Date().toISOString();
-          updated++;
-        }else if(stateName==='post'&&hasScore){
-          ev.status='FINISHED · SCORE VERIFIED';
-          ev.score=reverse?String(rawAway)+'–'+String(rawHome):String(rawHome)+'–'+String(rawAway);
-          ev.periodClock='FINAL';
-          ev.scoreUpdatedAt=new Date().toISOString();
-        }else if(stateName==='pre'){
-          ev.status='UPCOMING · SCORE FEED';
-          ev.periodClock='';
-        }
+      const score=hasScore?String(rawHome)+'–'+String(rawAway):'';
+      const matchedOdds=oddsEvents.find(ev=>ev.sport===feed.sport&&
+        ((scoreKey(ev.a)===hn&&scoreKey(ev.b)===an)||(scoreKey(ev.a)===an&&scoreKey(ev.b)===hn)));
+      if(stateName==='in'&&hasScore&&detail){
+        const markets=matchedOdds?.markets||[];
+        liveRows.push({
+          id:'live_'+feed.league.replace(/[^a-z0-9]/gi,'_')+'_'+event.id,
+          sport:feed.sport,league:feed.league,
+          status:'LIVE · SCORE VERIFIED',time:detail,periodClock:detail,
+          a:homeName,b:awayName,score,
+          markets:markets.map(m=>[m[0],m[1]]),
+          source:'ESPN live scoreboard',
+          priceType:matchedOdds?.priceType==='REAL BOOKMAKER ODDS'?'REAL BOOKMAKER ODDS':'NO MATCHED BOOKMAKER PRICE',
+          scoreUpdatedAt:new Date().toISOString(),
+          commenceTime:event.date||''
+        });
+        updated++;
       }
     }
   }
+  state.events.push(...liveRows);
   return updated;
 }
 async function refreshFreeFeed(){
