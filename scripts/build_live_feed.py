@@ -7,6 +7,7 @@ import datetime as dt
 import json
 import os
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 FEEDS = [
     ("tennis", "ATP", "https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard?limit=100"),
@@ -94,15 +95,23 @@ def fetch_feed(sport, league, url):
 
 def main():
     all_rows, errors, successful = [], [], []
-    for sport, league, url in FEEDS:
-        try:
-            rows = fetch_feed(sport, league, url)
-            all_rows.extend(rows)
-            successful.append(league)
-            print(f"{league}: normalized {len(rows)} events")
-        except Exception as exc:
-            errors.append(f"{league}: {exc}")
-            print(f"Feed error: {league}: {exc}")
+    # Fetch scoreboards concurrently so a slow league cannot consume most of
+    # the five-minute refresh window before the remaining sports are queried.
+    with ThreadPoolExecutor(max_workers=len(FEEDS)) as pool:
+        futures = {
+            pool.submit(fetch_feed, sport, league, url): (sport, league)
+            for sport, league, url in FEEDS
+        }
+        for future in as_completed(futures):
+            sport, league = futures[future]
+            try:
+                rows = future.result()
+                all_rows.extend(rows)
+                successful.append(league)
+                print(f"{league}: normalized {len(rows)} events")
+            except Exception as exc:
+                errors.append(f"{league}: {exc}")
+                print(f"Feed error: {league}: {exc}")
 
     # Do not publish an empty or wholly failed snapshot over a good feed.
     if not successful:
