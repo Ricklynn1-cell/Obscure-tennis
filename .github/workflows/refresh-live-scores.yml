@@ -24,13 +24,26 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Fetch and normalize public scoreboards
         run: python scripts/build_live_feed.py
-      - name: Publish normalized snapshot
+      - name: Publish normalized snapshot safely
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add live-scores.json
-          if ! git diff --cached --quiet; then
+          cp live-scores.json /tmp/live-scores.json
+          for attempt in 1 2 3; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            cp /tmp/live-scores.json live-scores.json
+            git add live-scores.json
+            if git diff --cached --quiet; then
+              echo "Score snapshot is unchanged."
+              exit 0
+            fi
             git commit -m "Refresh normalized live scoreboard snapshot"
-            git pull --rebase origin ${GITHUB_REF_NAME}
-            git push origin HEAD:${GITHUB_REF_NAME}
-          fi
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              echo "Published score snapshot successfully."
+              exit 0
+            fi
+            echo "Push raced with another update; retrying from latest branch."
+          done
+          echo "Could not publish score snapshot after three attempts."
+          exit 1
