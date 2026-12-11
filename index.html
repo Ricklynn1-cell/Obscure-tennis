@@ -87,8 +87,9 @@ function renderMatches(){
   document.getElementById('matchesHeading').textContent=view==='live'?'Live matches · verified scores only':'Live and upcoming events';
   document.getElementById('matches').innerHTML=list.length?list.map(e=>{
     const verified=verifiedLive(e),itfLive=e.status==='LIVE · ITF FEED'&&Boolean(e.score),live=verified||itfLive;
+    const staleLive=e.status==='LIVE · SCORE VERIFIED'&&!verified;
     const finished=String(e.status||'').startsWith('FINISHED'),passed=String(e.status||'').startsWith('START TIME PASSED');
-    const label=verified?'LIVE · SCORE VERIFIED':itfLive?'LIVE · ITF FEED':finished?'FINAL':passed?'START TIME PASSED · SCORE UNVERIFIED':'UPCOMING';
+    const label=verified?'LIVE · SCORE VERIFIED':itfLive?'LIVE · ITF FEED':staleLive?'STALE SCORE · NOT LIVE':finished?'FINAL':passed?'START TIME PASSED · SCORE UNVERIFIED':'UPCOMING';
     const clock=verified?(e.periodClock||'Clock unavailable'):itfLive?(e.time||'In progress'):(e.time||'');
     const score=(verified||itfLive)&&e.score?'<div style="font-size:22px;font-weight:900;color:var(--gold);margin-top:5px">'+esc(e.score)+'</div>':'';
     const feed=verified?'<div class="muted">Score feed: ESPN</div><div class="muted">Updated '+(e.scoreUpdatedAt?new Date(e.scoreUpdatedAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' Taipei':'time unavailable')+'</div>':itfLive?'<div class="muted">Score feed: ITF provider</div>':'';
