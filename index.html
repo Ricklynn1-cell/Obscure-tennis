@@ -76,9 +76,40 @@ async function obscureLoadRemote(){
  }
  obscureApplyingRemote=true;state=data.state;ensureNextGenEvents();localStorage.setItem("houseState",JSON.stringify(state));obscureApplyingRemote=false;obscureLastRemoteAt=data.updated_at||"";render();return true;
 }
-function obscureQueueSave(){if(!obscureSyncReady||obscureApplyingRemote)return;clearTimeout(obscureSyncTimer);obscureSyncTimer=setTimeout(async()=>{try{const payload={user_id:obscureUser.id,state:JSON.parse(localStorage.getItem("houseState")||"{}"),updated_at:new Date().toISOString()};const {error}=await obscureSupabase.from("house_state").upsert(payload,{onConflict:"user_id"});if(error)throw error;obscureStatus("Shared wallet saved.");}catch(e){obscureStatus("Sync error: "+e.message);}},700);}
+let obscureWriteBusy=false,obscureWriteAgain=false;
+async function obscureWriteWallet(){
+ if(!obscureSyncReady||obscureApplyingRemote||!obscureUser)return;
+ if(obscureWriteBusy){obscureWriteAgain=true;return;}
+ obscureWriteBusy=true;
+ try{
+  const stamp=new Date().toISOString();
+  const payload={user_id:obscureUser.id,state:JSON.parse(localStorage.getItem("houseState")||"{}"),updated_at:stamp};
+  const {error}=await obscureSupabase.from("house_state").upsert(payload,{onConflict:"user_id"});
+  if(error)throw error;
+  obscureLastRemoteAt=stamp;
+  obscureStatus("Shared wallet synced.");
+ }catch(e){obscureStatus("Wallet sync error: "+e.message);}
+ finally{obscureWriteBusy=false;if(obscureWriteAgain){obscureWriteAgain=false;obscureWriteWallet();}}
+}
+function obscureQueueSave(){if(!obscureSyncReady||obscureApplyingRemote)return;clearTimeout(obscureSyncTimer);obscureSyncTimer=setTimeout(obscureWriteWallet,250);}
+async function obscurePullWallet(){
+ if(!obscureSyncReady||obscureApplyingRemote||!obscureUser||obscureWriteBusy)return;
+ try{
+  const {data,error}=await obscureSupabase.from("house_state").select("state,updated_at").eq("user_id",obscureUser.id).maybeSingle();
+  if(error||!data||!data.updated_at||data.updated_at===obscureLastRemoteAt)return;
+  obscureLastRemoteAt=data.updated_at;
+  obscureApplyingRemote=true;
+  state=data.state;
+  ensureNextGenEvents();
+  localStorage.setItem("houseState",JSON.stringify(state));
+  obscureApplyingRemote=false;
+  render();
+  obscureStatus("Shared wallet updated from another device.");
+ }catch(e){obscureApplyingRemote=false;obscureStatus("Wallet refresh error: "+e.message);}
+}
 async function obscureConnect(session){obscureUser=session.user;try{let loaded;const localRecovery=JSON.parse(localStorage.getItem("houseState")||"null");const recoveryRequested=new URLSearchParams(location.search).get("restoreOriginalPhone")==="1";const hasTargetBet=localRecovery&&Array.isArray(localRecovery.bets)&&localRecovery.bets.some(b=>Math.abs(Number(b.stake||0)-20000)<0.01);const hasOriginalBalance=localRecovery&&Math.abs(Number(localRecovery.balance)-81310.6)<1;if(recoveryRequested&&hasOriginalBalance&&hasTargetBet){obscureStatus("Verifying original phone wallet and protecting the H$20,000 open bet...");const {error}=await obscureSupabase.from("house_state").upsert({user_id:obscureUser.id,state:localRecovery,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error)throw error;state=localRecovery;ensureNextGenEvents();obscureLastRemoteAt=new Date().toISOString();obscureApplyingRemote=true;localStorage.setItem("houseState",JSON.stringify(state));obscureApplyingRemote=false;loaded=true;obscureStatus("Original phone wallet safely copied to shared storage.");}else{loaded=await obscureLoadRemote();}if(loaded===false)return;obscureSyncReady=true;document.getElementById("sharedWalletGate").style.display="none";document.getElementById("sharedWalletBadge").textContent="Shared wallet connected";
- setInterval(async()=>{if(!obscureSyncReady||document.hidden)return;try{const {data,error}=await obscureSupabase.from("house_state").select("state,updated_at").eq("user_id",obscureUser.id).maybeSingle();if(error||!data||!data.updated_at||data.updated_at===obscureLastRemoteAt)return;obscureLastRemoteAt=data.updated_at;obscureApplyingRemote=true;state=data.state;ensureNextGenEvents();localStorage.setItem("houseState",JSON.stringify(state));obscureApplyingRemote=false;render();}catch(e){}},5000);
+ setInterval(()=>{if(!document.hidden)obscurePullWallet();},2000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)obscurePullWallet();});
 }catch(e){obscureStatus("Database connection error: "+e.message);}}
 async function obscureAuth(mode){const email=document.getElementById("sharedWalletEmail").value.trim(),password=document.getElementById("sharedWalletPassword").value;if(!email||password.length<8){obscureStatus("Enter your email and a password of at least 8 characters.");return;}obscureStatus(mode==="signup"?"Creating account...":"Signing in...");const r=mode==="signup"?await obscureSupabase.auth.signUp({email,password,options:{emailRedirectTo:"https://ricklynn1-cell.github.io/Obscure-tennis/"}}):await obscureSupabase.auth.signInWithPassword({email,password});if(r.error){obscureStatus(r.error.message);return;}if(mode==="signup"&&!r.data.session){obscureStatus("Check your email for a confirmation link, then return and sign in.");return;}if(r.data.session)await obscureConnect(r.data.session);}
 function obscureInit(){if(!window.supabase||!window.supabase.createClient){obscureStatus("Connection library did not load. Refresh this page.");return;}obscureSupabase=window.supabase.createClient(OBSCURE_SUPABASE_URL,OBSCURE_SUPABASE_KEY);
