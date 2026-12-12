@@ -367,33 +367,63 @@ async function fetchDirectESPNLive(){
   if(!successful)throw new Error('Direct ESPN requests were blocked or unavailable.');
   return {rows,successful,checkedAt:new Date().toISOString(),errors:results.filter(x=>x.status==='rejected').map(x=>String(x.reason))};
 }
+function tennisCompetitions(payload){
+  const rows=[];
+  for(const tournament of (payload.events||[])){
+    const groups=tournament.groupings||[];
+    for(const group of groups){
+      for(const match of (group.competitions||[]))rows.push({tournament,group,match});
+    }
+    for(const match of (tournament.competitions||[]))rows.push({tournament,group:null,match});
+  }
+  return rows;
+}
+function tennisMatchEvent(row,league){
+  const {tournament,group,match}=row;
+  const competitors=match.competitors||[];
+  if(competitors.length<2)return null;
+  const playerName=x=>x.athlete?.displayName||x.athlete?.fullName||x.athlete?.shortName||x.team?.displayName||x.displayName||x.name||'Player';
+  const a=playerName(competitors[0]),b=playerName(competitors[1]);
+  const status=match.status||{},type=status.type||{};
+  const state=String(type.state||'pre').toLowerCase();
+  const completed=Boolean(type.completed)||state==='post';
+  const live=state==='in'||/in progress|live/i.test(String(type.description||''));
+  const date=match.date||match.startDate||match.competitions?.[0]?.date||'';
+  const time=date?new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(date))+' Taipei':'Time TBA';
+  const scoreOf=x=>(x.linescores||[]).map(s=>s.displayValue??s.value??'').filter(v=>v!=='').join(' ');
+  const sa=scoreOf(competitors[0]),sb=scoreOf(competitors[1]);
+  const score=sa||sb?sa+' – '+sb:'';
+  const detail=type.shortDetail||type.detail||type.description||status.displayClock||'';
+  const round=match.round?.displayName||match.notes?.[0]?.text||group?.grouping?.displayName||'Singles';
+  const tournamentName=tournament.name||tournament.shortName||league;
+  const id='tennis_'+league.toLowerCase()+'_'+String(match.id||((a+'_'+b+'_'+date))).replace(/[^a-z0-9_-]/gi,'_');
+  const markets=live?livePracticeMarkets('tennis',a,b,competitors[0].score||0,competitors[1].score||0,detail,id):practiceMarkets('tennis',a,b,id);
+  return {id,sport:'tennis',league:league+' · '+tournamentName+' · '+round,
+    status:completed?'FINISHED · ESPN':live?'LIVE · SCORE VERIFIED':'UPCOMING · ESPN',
+    time:live?(detail||'In progress'):completed?(detail||'Final'):time,
+    periodClock:live?(detail||'In progress'):'',
+    a,b,score,markets:completed?[]:markets,source:'ESPN tennis scoreboard',
+    scoreUpdatedAt:live?new Date().toISOString():'',
+    commenceTime:date,priceType:live?'SIMULATED IN-PLAY PRICES':'SIMULATED PRACTICE PRICES'};
+}
 async function refreshUpcomingTennis(){
-  const now=new Date();
-  const end=new Date(now.getTime()+7*24*60*60*1000);
+  const now=new Date(),end=new Date(now.getTime()+7*24*60*60*1000);
   const ymd=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(d).replace(/-/g,'');
   const dateRange=ymd(now)+'-'+ymd(end);
-  const feeds=[
-    {league:'ATP',url:'https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard'},
-    {league:'WTA',url:'https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard'}
-  ];
+  const feeds=[{league:'ATP',url:'https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard'},{league:'WTA',url:'https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard'}];
   const results=await Promise.allSettled(feeds.map(async feed=>{
-    const url=feed.url+'?dates='+dateRange+'&limit=500&_='+Date.now();
-    const response=await fetch(url,{cache:'no-store',mode:'cors'});
-    if(!response.ok)throw new Error(feed.league+' schedule HTTP '+response.status);
+    const response=await fetch(feed.url+'?dates='+dateRange+'&limit=500&_='+Date.now(),{cache:'no-store',mode:'cors'});
+    if(!response.ok)throw new Error(feed.league+' HTTP '+response.status);
     const payload=await response.json();
-    return (payload.events||[]).map(event=>mapEspnEvent(event,{sport:'tennis',league:feed.league}))
-      .filter(event=>event.time&&event.status==='UPCOMING · ESPN'&&new Date(event.updatedAt).getTime()>=0);
+    return tennisCompetitions(payload).map(row=>tennisMatchEvent(row,feed.league)).filter(Boolean);
   }));
   const events=results.flatMap(x=>x.status==='fulfilled'?x.value:[]);
   const failed=results.filter(x=>x.status==='rejected').map(x=>String(x.reason));
-  const future=events.filter(e=>{const t=new Date(e.commenceTime||'').getTime();return !Number.isFinite(t)||t>=Date.now()-30*60*1000;});
-  const keep=new Set(future.map(e=>e.id));
-  state.events=(state.events||[]).filter(e=>!String(e.id).startsWith('espn_ATP_')&&!String(e.id).startsWith('espn_WTA_')||keep.has(e.id));
-  for(const e of future){
-    const old=state.events.find(x=>x.id===e.id);
-    if(old)Object.assign(old,e);else state.events.push(e);
-  }
-  return {count:future.length,failed,dateRange};
+  const future=events.filter(e=>{const t=new Date(e.commenceTime||'').getTime();return e.status==='LIVE · SCORE VERIFIED'||e.status==='FINISHED · ESPN'||!Number.isFinite(t)||t>=Date.now()-30*60*1000;});
+  const ids=new Set(future.map(e=>e.id));
+  state.events=(state.events||[]).filter(e=>!String(e.id).startsWith('tennis_ATP_')&&!String(e.id).startsWith('tennis_WTA_')||ids.has(e.id));
+  for(const e of future){const old=state.events.find(x=>x.id===e.id);if(old)Object.assign(old,e);else state.events.push(e);}
+  return {count:future.filter(e=>e.status!=='FINISHED · ESPN').length,live:future.filter(e=>e.status==='LIVE · SCORE VERIFIED').length,failed,dateRange};
 }
 async function refreshLiveScores(){
   let rows=[],updatedAt='',source='ESPN direct scoreboard',errors=[];
@@ -453,7 +483,7 @@ async function refreshFreeFeed(){
     localStorage.setItem('houseState',JSON.stringify(state));
     lastFeedAt=payload.updatedAt||new Date().toISOString();
     feedErrors=payload.errors||[];
-    feedState='Loaded '+fresh.length+' bookmaker fixtures, '+tennisSchedule.count+' upcoming ATP/WTA schedule matches and '+liveResult.updated+' live games. Score snapshot: '+new Date(liveResult.updatedAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Taipei'})+' Taipei.';feedErrors=[...(liveResult.errors||[]),...(tennisSchedule.failed||[])];
+    feedState='Loaded '+fresh.length+' bookmaker fixtures, '+tennisSchedule.count+' ATP/WTA matches ('+tennisSchedule.live+' live) and '+liveResult.updated+' other live games. Score snapshot: '+new Date(liveResult.updatedAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Taipei'})+' Taipei.';feedErrors=[...(liveResult.errors||[]),...(tennisSchedule.failed||[])];
   }catch(err){
     feedState='Fixture service not ready: '+(err&&err.message?err.message:String(err));
   }
