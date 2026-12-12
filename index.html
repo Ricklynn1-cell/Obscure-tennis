@@ -30,7 +30,7 @@ input[type=number]{appearance:textfield}.empty{padding:28px;text-align:center;co
 <header class="top"><div><div class="brand">OBSCURE <span>BETS THAT PAY</span></div><div class="sub">PRIVATE SPORTSBOOK SIMULATOR</div></div><div class="topright"><span class="muted">VIRTUAL WALLET</span><div class="wallet" id="topBalance">H$100,000</div></div></header>
 <div class="layout">
 <aside class="side"><nav class="nav">
-<button class="active" data-view="sports">⌂ &nbsp; Sportsbook</button><button data-view="live">◉ &nbsp; Live now</button><div class="cap">MY ACCOUNT</div><button data-view="open">▣ &nbsp; Open bets</button><button data-view="history">◷ &nbsp; Bet history</button><button data-view="stats">▥ &nbsp; Statistics</button><div class="cap">SETTINGS</div><button data-view="manage">⚙ &nbsp; Manage events</button><button data-view="itf">🎾 &nbsp; ITF Tennis</button><button data-view="liveconfig">⌁ &nbsp; Live data setup</button>
+<button class="active" data-view="sports">⌂ &nbsp; Sportsbook</button><button data-view="live">◉ &nbsp; Live now</button><div class="cap">MY ACCOUNT</div><button data-view="open">▣ &nbsp; Open bets</button><button data-view="history">◷ &nbsp; Bet history</button><button data-view="stats">▥ &nbsp; Statistics</button><div class="cap">SETTINGS</div><button data-view="manage">⚙ &nbsp; Manage events</button><<button data-view="liveconfig">⌁ &nbsp; Live data setup</button>
 </nav></aside>
 <main>
 <div class="hero"><div><div class="eyebrow">THE PRIVATE BOOK</div><h1 id="pageTitle">Sportsbook</h1></div><div class="date" id="today"></div></div>
@@ -63,6 +63,17 @@ const seed=[
 let state=JSON.parse(localStorage.getItem('houseState')||'null')||{balance:100000,initial:100000,bets:[],slip:[],events:seed};
 // Remove the previous release's fictional sample fixtures. User-created manual events are retained.
 state.events=(state.events||[]).filter(e=>String(e.id).startsWith('m')||String(e.id).startsWith('itf_'));
+// Finish previously verified results left waiting for the old manual settlement button.
+for(const b of (state.bets||[])){
+  if(b.settlementState==='pending'&&['Won','Lost'].includes(b.status)){
+    if(b.status==='Won')state.balance+=Number(b.return)||0;
+    b.settlementState='settled';
+    b.pnl=b.status==='Won'?(Number(b.return)-Number(b.stake)):-Number(b.stake);
+    b.settlementNote='Automatically settled · previously verified final result';
+    b.settledAt=b.settledAt||new Date().toISOString();
+  }
+}
+localStorage.setItem('houseState',JSON.stringify(state));
 let feedState='Not checked yet', lastFeedAt=null, feedErrors=[], feedBusy=false;
 function updateFeedBanner(){
   const el=document.getElementById('feedBanner');
