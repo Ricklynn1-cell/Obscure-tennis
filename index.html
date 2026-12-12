@@ -62,7 +62,7 @@ function obscureStatus(msg){const e=document.getElementById('sharedWalletStatus'
 async function obscureLoadRemote(){
  const {data,error}=await obscureSupabase.from('house_state').select('state,updated_at').eq('user_id',obscureUser.id).maybeSingle();
  if(error)throw error;
- if(!data){const local=JSON.parse(localStorage.getItem("houseState")||"null")||state;const {error:ie}=await obscureSupabase.from("house_state").insert({user_id:obscureUser.id,state:local});if(ie)throw ie;obscureLastRemoteAt=new Date().toISOString();return;}
+ if(!data){const local=JSON.parse(localStorage.getItem("houseState")||"null")||state;const {error:ie}=await obscureSupabase.from("house_state").insert({user_id:obscureUser.id,state:local});if(ie)throw ie;obscureLastRemoteAt=new Date().toISOString();obscureLastSyncedSnapshot=localStorage.getItem("houseState")||"{}";obscureLocalDirty=false;return;}
  const local=JSON.parse(localStorage.getItem("houseState")||"null");
  const hasLocal=local&&Array.isArray(local.bets)&&local.bets.length>0;
  const localBalance=Number(local&&local.balance), remoteBalance=Number(data.state&&data.state.balance);
@@ -74,7 +74,7 @@ async function obscureLoadRemote(){
    document.getElementById("sharedWalletConflictDetails").textContent="This device: H$"+localBalance.toLocaleString()+" · "+localBets+" bets. Shared wallet: H$"+remoteBalance.toLocaleString()+" · "+remoteBets+" bets.";
    return false;
  }
- obscureApplyingRemote=true;state=data.state;ensureNextGenEvents();localStorage.setItem("houseState",JSON.stringify(state));obscureApplyingRemote=false;obscureLastRemoteAt=data.updated_at||"";render();return true;
+ obscureApplyingRemote=true;state=data.state;ensureNextGenEvents();localStorage.setItem("houseState",JSON.stringify(state));obscureApplyingRemote=false;obscureLastRemoteAt=data.updated_at||"";obscureLastSyncedSnapshot=localStorage.getItem("houseState")||"{}";obscureLocalDirty=false;render();return true;
 }
 let obscureWriteBusy=false,obscureWriteAgain=false;
 async function obscureWriteWallet(){
