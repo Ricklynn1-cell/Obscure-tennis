@@ -306,7 +306,7 @@ function mapEspnEvent(event,feed){
     sport:feed.sport,league:feed.league,
     status:live?'LIVE · ESPN':finished?'FINISHED · ESPN':'UPCOMING · ESPN',
     time:live?(detail||'In progress'):when,
-    a:homeName,b:awayName,score,
+    a:homeName,b:awayName,score,commenceTime:event.date||'',
     markets,source:'ESPN public scoreboard',updatedAt:new Date().toISOString(),
     priceType:'SIMULATED PRACTICE PRICES'
   };
@@ -386,10 +386,7 @@ async function refreshUpcomingTennis(){
   }));
   const events=results.flatMap(x=>x.status==='fulfilled'?x.value:[]);
   const failed=results.filter(x=>x.status==='rejected').map(x=>String(x.reason));
-  const future=events.filter(e=>{
-    const raw=(e.time||'').replace(/ Taipei$/,'');
-    return Number.isFinite(new Date((e.time||'').replace(/ Taipei$/,'')).getTime()) ? new Date((e.time||'').replace(/ Taipei$/,'')).getTime()>=Date.now()-30*60*1000 : true;
-  });
+  const future=events.filter(e=>{const t=new Date(e.commenceTime||'').getTime();return !Number.isFinite(t)||t>=Date.now()-30*60*1000;});
   const keep=new Set(future.map(e=>e.id));
   state.events=(state.events||[]).filter(e=>!String(e.id).startsWith('espn_ATP_')&&!String(e.id).startsWith('espn_WTA_')||keep.has(e.id));
   for(const e of future){
