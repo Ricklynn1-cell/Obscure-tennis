@@ -130,7 +130,7 @@ const seed=[
 ];
 let state=JSON.parse(localStorage.getItem('houseState')||'null')||{balance:100000,initial:100000,bets:[],slip:[],events:seed};
 // Remove the previous release's fictional sample fixtures. User-created manual events are retained.
-state.events=(state.events||[]).filter(e=>String(e.id).startsWith('m')||String(e.id).startsWith('itf_')||String(e.id).startsWith('nextgen_'));
+state.events=(state.events||[]).filter(e=>String(e.id).startsWith('m')||String(e.id).startsWith('itf_')||String(e.id).startsWith('nextgen_')||String(e.id).startsWith('tennis_'));
 function ensureNextGenEvents(){if(!state||!Array.isArray(state.events))return;const matches=[{id:'nextgen_2026_landaluce_sakamoto',sport:'tennis',league:'ATP · NEXT GEN FINALS · SEMIFINAL',status:'UPCOMING · NEXT GEN',time:'Sun 13 Dec · 02:00 Taipei (19:00 CET)',a:'Martin Landaluce',b:'Rei Sakamoto',markets:[['Martin Landaluce',1.61],['Rei Sakamoto',2.38]],type:'two',priceType:'SIMULATED PRACTICE PRICES'},{id:'nextgen_2026_kumstat_blanch',sport:'tennis',league:'ATP · NEXT GEN FINALS · SEMIFINAL',status:'UPCOMING · NEXT GEN',time:'Sun 13 Dec · 03:30 Taipei (20:30 CET)',a:'Jan Kumstat',b:'Darwin Blanch',markets:[['Jan Kumstat',1.48],['Darwin Blanch',3.00]],type:'two',priceType:'SIMULATED PRACTICE PRICES'}];for(const m of matches)if(!state.events.some(e=>e.id===m.id))state.events.push(m);}
 ensureNextGenEvents();
 // Finish previously verified results left waiting for the old manual settlement button.
@@ -421,7 +421,7 @@ async function refreshUpcomingTennis(){
   const failed=results.filter(x=>x.status==='rejected').map(x=>String(x.reason));
   const future=events.filter(e=>{const t=new Date(e.commenceTime||'').getTime();return e.status==='LIVE · SCORE VERIFIED'||e.status==='FINISHED · ESPN'||!Number.isFinite(t)||t>=Date.now()-30*60*1000;});
   const ids=new Set(future.map(e=>e.id));
-  state.events=(state.events||[]).filter(e=>!String(e.id).startsWith('tennis_ATP_')&&!String(e.id).startsWith('tennis_WTA_')||ids.has(e.id));
+  state.events=(state.events||[]).filter(e=>!String(e.id).startsWith('tennis_atp_')&&!String(e.id).startsWith('tennis_wta_')||ids.has(e.id));
   for(const e of future){const old=state.events.find(x=>x.id===e.id);if(old)Object.assign(old,e);else state.events.push(e);}
   return {count:future.filter(e=>e.status!=='FINISHED · ESPN').length,live:future.filter(e=>e.status==='LIVE · SCORE VERIFIED').length,failed,dateRange};
 }
