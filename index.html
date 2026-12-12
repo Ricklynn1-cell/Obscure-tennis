@@ -32,7 +32,7 @@ input[type=number]{appearance:textfield}.empty{padding:28px;text-align:center;co
 <header class="top"><div><div class="brand">OBSCURE <span>BETS THAT PAY</span></div><div class="sub">PRIVATE SPORTSBOOK SIMULATOR</div></div><div class="topright"><span class="muted">VIRTUAL WALLET</span><div class="wallet" id="topBalance">H$100,000</div></div></header>
 <div class="layout">
 <aside class="side"><nav class="nav">
-<button class="active" data-view="sports">⌂ &nbsp; Sportsbook</button><button data-view="live">◉ &nbsp; Live now</button><div class="cap">MY ACCOUNT</div><button data-view="open">▣ &nbsp; Open bets</button><button data-view="history">◷ &nbsp; Bet history</button><button data-view="stats">▥ &nbsp; Statistics</button><div class="cap">SETTINGS</div><button data-view="manage">⚙ &nbsp; Manage events</button><<button data-view="liveconfig">⌁ &nbsp; Live data setup</button>
+<button class="active" data-view="sports">⌂ &nbsp; Sportsbook</button><button data-view="live">◉ &nbsp; Live now</button><div class="cap">MY ACCOUNT</div><button data-view="open">▣ &nbsp; Open bets</button><button data-view="history">◷ &nbsp; Bet history</button><button data-view="stats">▥ &nbsp; Statistics</button><div class="cap">SETTINGS</div><button data-view="manage">⚙ &nbsp; Manage events</button><button data-view="itf">🎾 &nbsp; ITF Tennis</button><button data-view="liveconfig">⌁ &nbsp; Live data setup</button>
 </nav></aside>
 <main>
 <div class="hero"><div><div class="eyebrow">THE PRIVATE BOOK</div><h1 id="pageTitle">Sportsbook</h1></div><div class="date" id="today"></div></div>
@@ -174,9 +174,9 @@ function renderMatches(){
     const label=verified?'LIVE · SCORE VERIFIED':itfLive?'LIVE · ITF FEED':staleLive?'STALE SCORE · NOT LIVE':finished?'FINAL':passed?'START TIME PASSED · SCORE UNVERIFIED':'UPCOMING';
     const clock=verified?(e.periodClock||'Clock unavailable'):itfLive?(e.time||'In progress'):staleLive?'':(e.time||'');
     const score=(verified||itfLive||finished)&&e.score?'<div style="font-size:22px;font-weight:900;color:var(--gold);margin-top:5px">'+esc(e.score)+'</div>':'';
-    const feed=verified?'<div class="muted">Score feed: ESPN</div><div class="muted" style="color:var(--gold)">SIMULATED IN-PLAY PRICES</div><div class="muted">Updated '+(e.scoreUpdatedAt?new Date(e.scoreUpdatedAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' Taipei':'time unavailable')+'</div>':itfLive?'<div class="muted">Score feed: ITF provider</div>':'';
+    const priceNote=e.priceType?'<div class="muted" style="color:var(--gold)">' + esc(e.priceType) + '</div>':'';const feed=verified?'<div class="muted">Score feed: ESPN</div><div class="muted" style="color:var(--gold)">SIMULATED IN-PLAY PRICES</div><div class="muted">Updated '+(e.scoreUpdatedAt?new Date(e.scoreUpdatedAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' Taipei':'time unavailable')+'</div>':itfLive?'<div class="muted">Score feed: ITF provider</div>':'';
     const watch=e.watchUrl?'<div style="margin-top:6px"><a href="'+esc(e.watchUrl)+'" target="_blank" rel="noopener" style="color:var(--gold);font-weight:800">▶ WATCH / VIDEO</a></div>':'';
-    return `<div class="card match"><div class="matchtop"><div><div class="league">${esc(e.league||'SPORT')} · ${esc(String(e.sport||'').toUpperCase())}</div><div class="teams">${esc(e.a||'Home')} <span style="color:#65717e;font-weight:400">vs</span> ${esc(e.b||'Away')}</div>${score}<div class="muted" style="margin-top:3px">${esc(clock)}</div></div><div style="text-align:right"><div class="${live?'live':'muted'}">${label}</div>${feed}${watch}</div></div><div class="market">${e.markets&&e.markets.length&&!staleLive?e.markets.map((m,i)=>{let key=e.id+'|'+i,selected=state.slip.some(p=>p.key===key);return `<button class="odd ${selected?'selected':''}" data-pick="${esc(key)}"><small>${esc(m[0])}</small><strong>${Number(m[1]).toFixed(2)}</strong></button>`}).join(''):'<div class="muted" style="grid-column:1/-1;padding:8px 2px">No bookmaker odds available.</div>'}</div></div>`;
+    return `<div class="card match"><div class="matchtop"><div><div class="league">${esc(e.league||'SPORT')} · ${esc(String(e.sport||'').toUpperCase())}</div><div class="teams">${esc(e.a||'Home')} <span style="color:#65717e;font-weight:400">vs</span> ${esc(e.b||'Away')}</div>${score}<div class="muted" style="margin-top:3px">${esc(clock)}</div></div><div style="text-align:right"><div class="${live?'live':'muted'}">${label}</div>${feed}${priceNote}${watch}</div></div><div class="market">${e.markets&&e.markets.length&&!staleLive?e.markets.map((m,i)=>{let key=e.id+'|'+i,selected=state.slip.some(p=>p.key===key);return `<button class="odd ${selected?'selected':''}" data-pick="${esc(key)}"><small>${esc(m[0])}</small><strong>${Number(m[1]).toFixed(2)}</strong></button>`}).join(''):'<div class="muted" style="grid-column:1/-1;padding:8px 2px">No bookmaker odds available.</div>'}</div></div>`;
   }).join(''):'<div class="empty">No matches currently have a verified live score and period clock. This view will not show games that have merely passed their start time.</div>';
 }
 function renderSlip(){let box=document.getElementById('slipItems'),ctrl=document.getElementById('slipControls');document.getElementById('slipCount').textContent=state.slip.length;if(!state.slip.length){box.innerHTML='<div class="slipempty">Select odds to add a pick.</div>';ctrl.classList.add('hidden');return}ctrl.classList.remove('hidden');box.innerHTML=state.slip.map(p=>`<div class="pick"><button class="remove" data-remove="${esc(p.key)}">×</button><div class="picktitle">${esc(p.selection)}</div><div class="pickmeta">${esc(p.a)} vs ${esc(p.b)} · ${esc(p.sport.toUpperCase())}</div><b style="color:var(--gold)">${p.odds.toFixed(2)}</b></div>`).join('');let combined=state.slip.reduce((a,p)=>a*p.odds,1),stake=Math.max(0,Number(document.getElementById('stake').value)||0);document.getElementById('combined').textContent=combined.toFixed(2);document.getElementById('potential').textContent=fmt(stake*combined);document.getElementById('potentialProfit').textContent=fmt(stake*(combined-1));document.getElementById('placeBet').disabled=stake<=0||stake>state.balance}
@@ -367,6 +367,37 @@ async function fetchDirectESPNLive(){
   if(!successful)throw new Error('Direct ESPN requests were blocked or unavailable.');
   return {rows,successful,checkedAt:new Date().toISOString(),errors:results.filter(x=>x.status==='rejected').map(x=>String(x.reason))};
 }
+async function refreshUpcomingTennis(){
+  const now=new Date();
+  const end=new Date(now.getTime()+7*24*60*60*1000);
+  const ymd=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(d).replace(/-/g,'');
+  const dateRange=ymd(now)+'-'+ymd(end);
+  const feeds=[
+    {league:'ATP',url:'https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard'},
+    {league:'WTA',url:'https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard'}
+  ];
+  const results=await Promise.allSettled(feeds.map(async feed=>{
+    const url=feed.url+'?dates='+dateRange+'&limit=500&_='+Date.now();
+    const response=await fetch(url,{cache:'no-store',mode:'cors'});
+    if(!response.ok)throw new Error(feed.league+' schedule HTTP '+response.status);
+    const payload=await response.json();
+    return (payload.events||[]).map(event=>mapEspnEvent(event,{sport:'tennis',league:feed.league}))
+      .filter(event=>event.time&&event.status==='UPCOMING · ESPN'&&new Date(event.updatedAt).getTime()>=0);
+  }));
+  const events=results.flatMap(x=>x.status==='fulfilled'?x.value:[]);
+  const failed=results.filter(x=>x.status==='rejected').map(x=>String(x.reason));
+  const future=events.filter(e=>{
+    const raw=(e.time||'').replace(/ Taipei$/,'');
+    return Number.isFinite(new Date((e.time||'').replace(/ Taipei$/,'')).getTime()) ? new Date((e.time||'').replace(/ Taipei$/,'')).getTime()>=Date.now()-30*60*1000 : true;
+  });
+  const keep=new Set(future.map(e=>e.id));
+  state.events=(state.events||[]).filter(e=>!String(e.id).startsWith('espn_ATP_')&&!String(e.id).startsWith('espn_WTA_')||keep.has(e.id));
+  for(const e of future){
+    const old=state.events.find(x=>x.id===e.id);
+    if(old)Object.assign(old,e);else state.events.push(e);
+  }
+  return {count:future.length,failed,dateRange};
+}
 async function refreshLiveScores(){
   let rows=[],updatedAt='',source='ESPN direct scoreboard',errors=[];
   try{
@@ -421,11 +452,11 @@ async function refreshFreeFeed(){
      ];
      for(const match of nextGen)if(!fresh.some(e=>e.id===match.id))fresh.push(match);
     state.events=(state.events||[]).filter(e=>String(e.id).startsWith('m')).concat(fresh);
-    let liveResult;try{liveResult=await refreshLiveScores();}catch(scoreErr){throw new Error('Bookmaker fixtures loaded, but live scores failed: '+scoreErr.message);}
+    let liveResult;try{liveResult=await refreshLiveScores();}catch(scoreErr){throw new Error('Bookmaker fixtures loaded, but live scores failed: '+scoreErr.message);}let tennisSchedule={count:0,failed:[]};try{tennisSchedule=await refreshUpcomingTennis();}catch(scheduleErr){tennisSchedule.failed=[String(scheduleErr)];}
     localStorage.setItem('houseState',JSON.stringify(state));
     lastFeedAt=payload.updatedAt||new Date().toISOString();
     feedErrors=payload.errors||[];
-    feedState='Loaded '+fresh.length+' bookmaker fixtures and '+liveResult.updated+' live games from '+liveResult.total+' scoreboard events. Score snapshot: '+new Date(liveResult.updatedAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Taipei'})+' Taipei.';feedErrors=liveResult.errors;
+    feedState='Loaded '+fresh.length+' bookmaker fixtures, '+tennisSchedule.count+' upcoming ATP/WTA schedule matches and '+liveResult.updated+' live games. Score snapshot: '+new Date(liveResult.updatedAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Taipei'})+' Taipei.';feedErrors=[...(liveResult.errors||[]),...(tennisSchedule.failed||[])];
   }catch(err){
     feedState='Fixture service not ready: '+(err&&err.message?err.message:String(err));
   }
