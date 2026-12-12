@@ -25,8 +25,10 @@ input[type=number]{appearance:textfield}.empty{padding:28px;text-align:center;co
 @media(max-width:1050px){.layout{grid-template-columns:175px minmax(0,1fr)}.right{grid-column:2;position:static;display:grid;grid-template-columns:1fr 1fr;gap:12px}.right .panel{margin:0}}
 @media(max-width:700px){.top{height:auto;min-height:68px;padding:8px 10px;gap:7px}.top>div:first-child{min-width:0}.brand{white-space:nowrap;font-size:clamp(12px,3.7vw,15px);letter-spacing:.08em}.sub{font-size:7px;letter-spacing:.12em}.topright{gap:5px}.topright>.muted{max-width:55px;text-align:right;font-size:8px}.wallet{padding:8px 8px;font-size:12px;white-space:nowrap}.layout{display:flex;flex-direction:column;padding:12px;padding-bottom:100px;gap:12px}.side{position:fixed;left:0;right:0;bottom:56px;z-index:30;padding:7px 8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;width:100%;background:#171c22;border-top:1px solid var(--line);box-shadow:0 -5px 18px rgba(0,0,0,.45)}.nav{flex-direction:row;min-width:max-content;width:max-content;gap:5px}.nav .cap{display:none}.nav button{padding:10px 12px;white-space:nowrap;font-size:12px}.nav button[data-view="open"]{background:#3b3322;border:1px solid #8e7544;color:#f0d99f;font-weight:800}.right{display:block}.right .panel{margin-bottom:10px}.metrics{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:21px}.date{display:none}.layout>main>.notice{display:none}.mobileLegal{display:block!important;margin:24px 0 8px;padding:6px 8px;border-top:1px solid var(--line);color:var(--muted);font-size:9px;line-height:1.35;text-align:center;opacity:.72}}
 </style>
+<style id="sharedWalletStyles">#sharedWalletGate{position:fixed;inset:0;z-index:99999;background:rgba(5,8,12,.96);display:flex;align-items:center;justify-content:center;padding:20px}#sharedWalletCard{width:min(440px,100%);background:#14181e;border:1px solid #394553;border-radius:16px;padding:24px;color:#edf1f5;box-shadow:0 20px 70px #0009}#sharedWalletCard h2{margin:0 0 8px;font-size:22px}#sharedWalletCard p{color:#aeb8c4;line-height:1.5}#sharedWalletCard input{display:block;width:100%;margin:10px 0;padding:13px;border-radius:8px;border:1px solid #46515e;background:#0b0d10;color:#fff}#sharedWalletCard button{padding:12px 16px;border-radius:8px;background:#d9b66d;color:#111;font-weight:800;margin:8px 8px 0 0}#sharedWalletStatus{font-size:13px;min-height:22px;color:#d9b66d;margin-top:12px}#sharedWalletBadge{position:fixed;right:12px;bottom:12px;z-index:999;background:#20262e;color:#d9b66d;border:1px solid #46515e;border-radius:20px;padding:7px 11px;font-size:11px}</style>
 </head>
 <body>
+<div id="sharedWalletGate"><div id="sharedWalletCard"><h2>Connect your shared wallet</h2><p>Use the same email and password on all your devices. Sign in on your phone first. Its existing balance and bets will be copied into the shared wallet.</p><form id="sharedWalletForm"><input id="sharedWalletEmail" type="email" autocomplete="email" placeholder="Email address" required><input id="sharedWalletPassword" type="password" autocomplete="new-password" placeholder="Create a password (8+ characters)" minlength="8" required><button type="submit">Sign in</button><button type="button" id="sharedWalletCreate">Create account</button></form><div id="sharedWalletStatus">Ready to connect.</div></div></div><div id="sharedWalletBadge">Wallet not connected</div>
 <header class="top"><div><div class="brand">OBSCURE <span>BETS THAT PAY</span></div><div class="sub">PRIVATE SPORTSBOOK SIMULATOR</div></div><div class="topright"><span class="muted">VIRTUAL WALLET</span><div class="wallet" id="topBalance">H$100,000</div></div></header>
 <div class="layout">
 <aside class="side"><nav class="nav">
@@ -50,7 +52,29 @@ input[type=number]{appearance:textfield}.empty{padding:28px;text-align:center;co
 <div class="panel"><h3>House rules</h3><div class="muted">• Starting bankroll: H$100,000<br>• Decimal odds<br>• Singles and accumulators<br>• Stakes are reserved on placement<br>• Settlements update your balance<br>• No real-money deposits or withdrawals</div></div>
 </aside>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// OBSCURE_SHARED_WALLET_V1
+const OBSCURE_SUPABASE_URL='https://ghkmzkikdgdtfmcctzoi.supabase.co';
+const OBSCURE_SUPABASE_KEY='sb_publishable_jnDtGoKcpCI-Zc5yiDblBw_Z8AxVKQz';
+let obscureSupabase=null, obscureUser=null, obscureSyncReady=false, obscureApplyingRemote=false, obscureSyncTimer=null, obscureLastRemoteAt="";
+function obscureStatus(msg){const e=document.getElementById('sharedWalletStatus');if(e)e.textContent=msg;}
+async function obscureLoadRemote(){
+ const {data,error}=await obscureSupabase.from('house_state').select('state,updated_at').eq('user_id',obscureUser.id).maybeSingle();
+ if(error)throw error;
+ if(!data){const local=JSON.parse(localStorage.getItem("houseState")||"null")||state;const {error:ie}=await obscureSupabase.from("house_state").insert({user_id:obscureUser.id,state:local});if(ie)throw ie;obscureLastRemoteAt=new Date().toISOString();return;}
+ obscureApplyingRemote=true;state=data.state;localStorage.setItem("houseState",JSON.stringify(state));obscureApplyingRemote=false;obscureLastRemoteAt=data.updated_at||"";render();
+}
+function obscureQueueSave(){if(!obscureSyncReady||obscureApplyingRemote)return;clearTimeout(obscureSyncTimer);obscureSyncTimer=setTimeout(async()=>{try{const payload={user_id:obscureUser.id,state:JSON.parse(localStorage.getItem("houseState")||"{}"),updated_at:new Date().toISOString()};const {error}=await obscureSupabase.from("house_state").upsert(payload,{onConflict:"user_id"});if(error)throw error;obscureStatus("Shared wallet saved.");}catch(e){obscureStatus("Sync error: "+e.message);}},700);}
+async function obscureConnect(session){obscureUser=session.user;try{await obscureLoadRemote();obscureSyncReady=true;document.getElementById("sharedWalletGate").style.display="none";document.getElementById("sharedWalletBadge").textContent="Shared wallet connected";
+ setInterval(async()=>{if(!obscureSyncReady||document.hidden)return;try{const {data,error}=await obscureSupabase.from("house_state").select("state,updated_at").eq("user_id",obscureUser.id).maybeSingle();if(error||!data||!data.updated_at||data.updated_at===obscureLastRemoteAt)return;obscureLastRemoteAt=data.updated_at;obscureApplyingRemote=true;state=data.state;localStorage.setItem("houseState",JSON.stringify(state));obscureApplyingRemote=false;render();}catch(e){}},5000);
+}catch(e){obscureStatus("Database connection error: "+e.message);}}
+async function obscureAuth(mode){const email=document.getElementById("sharedWalletEmail").value.trim(),password=document.getElementById("sharedWalletPassword").value;if(!email||password.length<8){obscureStatus("Enter your email and a password of at least 8 characters.");return;}obscureStatus(mode==="signup"?"Creating account...":"Signing in...");const r=mode==="signup"?await obscureSupabase.auth.signUp({email,password}):await obscureSupabase.auth.signInWithPassword({email,password});if(r.error){obscureStatus(r.error.message);return;}if(mode==="signup"&&!r.data.session){obscureStatus("Check your email for a confirmation link, then return and sign in.");return;}if(r.data.session)await obscureConnect(r.data.session);}
+function obscureInit(){if(!window.supabase||!window.supabase.createClient){obscureStatus("Connection library did not load. Refresh this page.");return;}obscureSupabase=window.supabase.createClient(OBSCURE_SUPABASE_URL,OBSCURE_SUPABASE_KEY);
+ document.getElementById("sharedWalletForm").addEventListener("submit",e=>{e.preventDefault();obscureAuth("signin");});document.getElementById("sharedWalletCreate").addEventListener("click",()=>obscureAuth("signup"));
+ const originalSet=localStorage.setItem.bind(localStorage);localStorage.setItem=function(k,v){originalSet(k,v);if(k==="houseState")obscureQueueSave();};
+ obscureSupabase.auth.getSession().then(({data})=>{if(data.session)obscureConnect(data.session);});
+}
 const seed=[
 {id:'t1',sport:'tennis',league:'ATP · EXHIBITION',status:'UPCOMING · DEMO',time:'Today · 19:30',a:'Player A',b:'Player B',markets:[['Player A',1.72],['Player B',2.12]],type:'two'},
 {id:'t2',sport:'tennis',league:'WTA · EXHIBITION',status:'LIVE · DEMO',time:'Set 2 · 3–2',a:'Player C',b:'Player D',score:'1–0 sets',markets:[['Player C',1.48],['Player D',2.65]],type:'two'},
@@ -447,6 +471,7 @@ document.addEventListener('click',async e=>{
 
 render();
 updateFeedBanner();
+obscureInit();
 // Load the same-origin fixture file; this avoids browser cross-origin feed failures.
 setTimeout(()=>refreshFreeFeed(),900);
 // Keep the board fresh automatically while the page remains open.
