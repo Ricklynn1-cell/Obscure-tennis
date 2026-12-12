@@ -381,6 +381,12 @@ async function refreshFreeFeed(){
     if(!response.ok)throw new Error('Fixture service is preparing its first update (HTTP '+response.status+').');
     const payload=await response.json();
     const fresh=Array.isArray(payload.events)?payload.events:[];
+     // Next Gen ATP Finals 2026 semifinal practice markets (virtual prices, not bookmaker quotes).
+     const nextGen=[
+       {id:'nextgen_2026_landaluce_sakamoto',sport:'tennis',league:'ATP · NEXT GEN FINALS · SEMIFINAL',status:'UPCOMING · NEXT GEN',time:'Sun 13 Dec · 02:00 Taipei (19:00 CET)',a:'Martin Landaluce',b:'Rei Sakamoto',markets:[['Martin Landaluce',1.61],['Rei Sakamoto',2.38]],type:'two',priceType:'SIMULATED PRACTICE PRICES'},
+       {id:'nextgen_2026_kumstat_blanch',sport:'tennis',league:'ATP · NEXT GEN FINALS · SEMIFINAL',status:'UPCOMING · NEXT GEN',time:'Sun 13 Dec · 03:30 Taipei (20:30 CET)',a:'Jan Kumstat',b:'Darwin Blanch',markets:[['Jan Kumstat',1.48],['Darwin Blanch',3.00]],type:'two',priceType:'SIMULATED PRACTICE PRICES'}
+     ];
+     for(const match of nextGen)if(!fresh.some(e=>e.id===match.id))fresh.push(match);
     state.events=(state.events||[]).filter(e=>String(e.id).startsWith('m')).concat(fresh);
     let liveResult;try{liveResult=await refreshLiveScores();}catch(scoreErr){throw new Error('Bookmaker fixtures loaded, but live scores failed: '+scoreErr.message);}
     localStorage.setItem('houseState',JSON.stringify(state));
