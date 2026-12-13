@@ -60,23 +60,67 @@ const OBSCURE_SUPABASE_KEY='sb_publishable_jnDtGoKcpCI-Zc5yiDblBw_Z8AxVKQz';
 let obscureSupabase=null, obscureUser=null, obscureSyncReady=false, obscureApplyingRemote=false, obscureSyncTimer=null, obscureLastRemoteAt="", obscurePendingLocal=null, obscurePendingRemote=null, obscurePendingTimestamp="", obscureLastSyncedSnapshot="", obscureLocalDirty=false;
 function obscureStatus(msg){const e=document.getElementById('sharedWalletStatus');if(e)e.textContent=msg;}
 async function obscureLoadRemote(){
- const {data,error}=await obscureSupabase.from('house_state').select('state,updated_at').eq('user_id',obscureUser.id).maybeSingle();
+ const {data,error}=await obscureSupabase.from("house_state").select("state,updated_at").eq("user_id",obscureUser.id).maybeSingle();
  if(error)throw error;
- if(!data){const local=JSON.parse(localStorage.getItem("houseState")||"null")||state;const {error:ie}=await obscureSupabase.from("house_state").insert({user_id:obscureUser.id,state:local});if(ie)throw ie;obscureLastRemoteAt=new Date().toISOString();obscureLastSyncedSnapshot=localStorage.getItem("houseState")||"{}";obscureLocalDirty=false;return;}
- const local=JSON.parse(localStorage.getItem("houseState")||"null");
- const hasLocal=local&&Array.isArray(local.bets)&&local.bets.length>0;
- const localBalance=Number(local&&local.balance), remoteBalance=Number(data.state&&data.state.balance);
- const localBets=local&&Array.isArray(local.bets)?local.bets.length:0, remoteBets=data.state&&Array.isArray(data.state.bets)?data.state.bets.length:0;
- if(hasLocal&&(localBalance!==remoteBalance||localBets!==remoteBets)){
-   obscurePendingLocal=local;obscurePendingRemote=data.state;obscurePendingTimestamp=data.updated_at||"";
-   obscureStatus("Two different wallets found. Nothing has been overwritten. Choose which wallet to keep.");
-   document.getElementById("sharedWalletConflict").style.display="block";
-   document.getElementById("sharedWalletConflictDetails").textContent="This device: H$"+localBalance.toLocaleString()+" · "+localBets+" bets. Shared wallet: H$"+remoteBalance.toLocaleString()+" · "+remoteBets+" bets.";
-   return false;
+ if(!data){
+  const local=JSON.parse(localStorage.getItem("houseState")||"null")||state;
+  const stamp=new Date().toISOString();
+  const {data:created,error:ie}=await obscureSupabase.from("house_state").insert({user_id:obscureUser.id,state:local,updated_at:stamp}).select("state,updated_at").maybeSingle();
+  if(ie)throw ie;
+  state=created&&created.state?created.state:local;
+  obscureLastRemoteAt=created&&created.updated_at?created.updated_at:stamp;
+ }else{
+  state=data.state;
+  obscureLastRemoteAt=data.updated_at||"";
  }
- obscureApplyingRemote=true;state=data.state;ensureNextGenEvents();localStorage.setItem("houseState",JSON.stringify(state));obscureApplyingRemote=false;obscureLastRemoteAt=data.updated_at||"";obscureLastSyncedSnapshot=localStorage.getItem("houseState")||"{}";obscureLocalDirty=false;render();return true;
+ ensureNextGenEvents();
+ obscureApplyingRemote=true;
+ localStorage.setItem("houseState",JSON.stringify(state));
+ obscureApplyingRemote=false;
+ obscureLastSyncedSnapshot=localStorage.getItem("houseState")||"{}";
+ obscureLocalDirty=false;
+ render();
+ return true;
 }
-let obscureWriteBusy=false,obscureWriteAgain=false;
+let obscureWriteBusy=false, obscureWriteAgain=false;
+async function obscureWriteWallet(){
+ if(!obscureSyncReady||obscureApplyingRemote||!obscureUser)return;
+ if(obscureWriteBusy){obscureWriteAgain=true;return;}
+ obscureWriteBusy=true;
+ try{
+  const snapshot=localStorage.getItem("houseState")||"{}";
+  const nextState=JSON.parse(snapshot);
+  const stamp=new Date().toISOString();
+  // Atomic compare-and-swap: only update the row version this device last read.
+  const {data,error}=await obscureSupabase.from("house_state")
+   .update({state:nextState,updated_at:stamp})
+   .eq("user_id",obscureUser.id)
+   .eq("updated_at",obscureLastRemoteAt)
+   .select("updated_at")
+   .maybeSingle();
+  if(error)throw error;
+  if(!data){
+   const {data:remote,error:readError}=await obscureSupabase.from("house_state").select("state,updated_at").eq("user_id",obscureUser.id).maybeSingle();
+   if(readError)throw readError;
+   obscurePendingLocal=nextState;
+   obscurePendingRemote=remote&&remote.state?remote.state:null;
+   obscurePendingTimestamp=remote&&remote.updated_at?remote.updated_at:"";
+   obscureLocalDirty=true;
+   obscureStatus("Another device updated the shared wallet first. Your local changes are protected; reload from the shared wallet before continuing.");
+   document.getElementById("sharedWalletConflict").style.display="block";
+   document.getElementById("sharedWalletConflictDetails").textContent="This device has unsynced changes. The shared wallet has a newer version. No overwrite was made.";
+   document.getElementById("sharedWalletGate").style.display="flex";
+   obscureSyncReady=false;
+   return;
+  }
+  obscureLastRemoteAt=data.updated_at||stamp;
+  obscureLastSyncedSnapshot=snapshot;
+  obscureLocalDirty=(localStorage.getItem("houseState")||"{}")!==snapshot;
+  obscureStatus(obscureLocalDirty?"A newer local change is waiting to sync.":"Shared wallet synced.");
+ }catch(e){obscureStatus("Wallet sync error: "+e.message);}
+ finally{obscureWriteBusy=false;if(obscureWriteAgain){obscureWriteAgain=false;if(obscureSyncReady)obscureWriteWallet();}}
+}
+function obscureQueueSave(){if(!obscureSyncReady||obscureApplyingRemote)return;obscureLocalDirty=true;clearTimeout(obscureSyncTimer);obscureSyncTimer=setTimeout(obscureWriteWallet,500);}
 async function obscureWriteWallet(){
  if(!obscureSyncReady||obscureApplyingRemote||!obscureUser)return;
  if(obscureWriteBusy){obscureWriteAgain=true;return;}
